@@ -17,7 +17,6 @@ import { AuthProvider } from "@/lib/auth";
 import { I18nProvider } from "@/lib/i18n";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
-import { Loader } from "@/components/site/Loader";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -89,9 +88,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Rita Yazbeck Jewellery — Fine Gold & Diamond Jewellery" },
-      { name: "description", content: "Fine gold and diamond jewellery by Rita Yazbeck. Cash on delivery." },
+      {
+        name: "description",
+        content: "Fine gold and diamond jewellery by Rita Yazbeck. Cash on delivery.",
+      },
       { property: "og:title", content: "Rita Yazbeck Jewellery — Fine Gold & Diamond Jewellery" },
-      { property: "og:description", content: "Fine gold and diamond jewellery by Rita Yazbeck. Cash on delivery." },
+      {
+        property: "og:description",
+        content: "Fine gold and diamond jewellery by Rita Yazbeck. Cash on delivery.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -101,8 +106,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@300;400;500&display=swap" },
+      {
+        rel: "preload",
+        href: "/fonts/cormorant-garamond-latin-wght-normal.woff2",
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
     ],
   }),
   shellComponent: RootShell,
@@ -132,17 +142,16 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AuthProvider>
-      <I18nProvider>
-      <CartProvider>
-        <Loader />
-        <Header />
-        <main>
-          <Outlet />
-        </main>
-        <Footer />
-        <Toaster />
-      </CartProvider>
-      </I18nProvider>
+        <I18nProvider>
+          <CartProvider>
+            <Header />
+            <main>
+              <Outlet />
+            </main>
+            <Footer />
+            <Toaster />
+          </CartProvider>
+        </I18nProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

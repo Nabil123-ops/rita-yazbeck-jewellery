@@ -1,22 +1,42 @@
 import { Link } from "@tanstack/react-router";
-import { Heart } from "lucide-react";
+import { ArrowUpRight, Heart } from "lucide-react";
 import { formatPrice, type Product } from "@/lib/catalog";
 import { useWishlist } from "@/lib/wishlist";
+import { useI18n } from "@/lib/i18n";
+import { PieceImage } from "./PieceImage";
+
 export function ProductCard({ p }: { p: Product }) {
   const { slugs, toggle } = useWishlist();
+  const { t } = useI18n();
   const saved = slugs.includes(p.slug);
   return (
-    <div className="group relative">
-      <button onClick={() => toggle(p.slug)} aria-label={saved ? "Remove from wishlist" : "Save to wishlist"} className="absolute top-3 end-3 z-10 bg-background/80 p-2 rounded-full"><Heart className={`h-4 w-4 ${saved ? "fill-foreground" : ""}`} strokeWidth={1.2} /></button>
+    <article className="group relative">
+      <button
+        onClick={() => toggle(p.slug)}
+        aria-pressed={saved}
+        aria-label={`${saved ? t("saved") : t("saveWishlist")} · ${p.name}`}
+        className="absolute top-2 end-2 z-10 bg-background/90 hover:bg-background size-10 grid place-items-center rounded-full"
+      >
+        <Heart size={18} className={saved ? "fill-foreground" : ""} />
+      </button>
       <Link to="/product/$slug" params={{ slug: p.slug }} className="block">
-        <div className="aspect-[4/5] overflow-hidden bg-ivory"><img src={p.image_url} alt={p.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-[1.2s] group-hover:scale-105" /></div>
-        <div className="pt-4 text-center">
-          {p.is_new && <p className="eyebrow text-beige-dark mb-1">New</p>}
-          <h3 className="text-xl">{p.name}</h3>
-          <p className="text-xs text-muted-foreground mt-1">{p.material}</p>
-          <p className="mt-2 text-sm">{formatPrice(p.price)}</p>
+        <div className="relative">
+          <PieceImage piece={p} className="aspect-[4/5]" />
+          {p.is_new && (
+            <p className="absolute top-3 start-2 bg-background/90 uppercase tracking-widest px-2 py-1 text-[10px]">
+              {t("newPiece")}
+            </p>
+          )}
+        </div>
+        <div className="pt-4">
+          <h3 className="text-xl md:text-2xl leading-tight flex items-center justify-between gap-1">
+            {p.name}
+            <ArrowUpRight size={17} className="hidden sm:block shrink-0 rtl:-scale-x-100" />
+          </h3>
+          <p className="text-xs text-muted-foreground mt-2">{p.material}</p>
+          <p className="mt-2 text-sm font-semibold">{formatPrice(p.price)}</p>
         </div>
       </Link>
-    </div>
+    </article>
   );
 }

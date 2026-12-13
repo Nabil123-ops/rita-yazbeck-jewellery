@@ -1,94 +1,235 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Heart, Menu, Search, ShoppingBag, User, X, ChevronDown } from "lucide-react";
+import * as Dialog from "@radix-ui/react-dialog";
+import {
+  ArrowRight,
+  ChevronDown,
+  Globe2,
+  Heart,
+  Menu,
+  Search,
+  ShoppingBag,
+  User,
+  X,
+} from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { categories, images } from "@/lib/catalog";
+import { categories, formatPrice, productsQuery, type Category } from "@/lib/catalog";
+import { pieceTypes, searchPieces, whatsapp } from "@/lib/jewellery";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { useAuth } from "@/lib/auth";
 import { languages, useI18n, type Lang } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
+import { Brand, WhatsAppIcon } from "./Brand";
 
-function useAnnouncement() {
-  return useQuery({
+function Announcement() {
+  const { t } = useI18n();
+  const { data } = useQuery({
     queryKey: ["announcement"],
-    queryFn: async () => (await supabase.from("site_settings").select("value").eq("key", "announcement").maybeSingle()).data?.value ?? "",
-  }).data;
+    queryFn: async () =>
+      (await supabase.from("site_settings").select("value").eq("key", "announcement").maybeSingle())
+        .data?.value ?? "",
+  });
+  return data !== "" ? (
+    <div className="announcement" dir="auto">
+      {data ?? t("cod")}
+    </div>
+  ) : null;
 }
 
 function LangSelect() {
   const { lang, setLang } = useI18n();
   return (
-    <select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as Lang)} className="bg-transparent eyebrow cursor-pointer focus:outline-none">
-      {languages.map((l) => <option key={l.code} value={l.code}>{l.code.toUpperCase()}</option>)}
-    </select>
+    <label className="relative flex items-center gap-2">
+      <Globe2 size={17} />
+      <select
+        aria-label="Language"
+        value={lang}
+        onChange={(e) => setLang(e.target.value as Lang)}
+        className="absolute inset-0 w-full opacity-0 cursor-pointer"
+      >
+        {languages.map((l) => (
+          <option key={l.code} value={l.code}>
+            {l.label}
+          </option>
+        ))}
+      </select>
+      <span className="text-xs uppercase">{lang}</span>
+      <ChevronDown size={13} />
+    </label>
   );
 }
 
-function SearchOverlay({ onClose }: { onClose: () => void }) {
+function SearchPanel({ close }: { close: () => void }) {
   const { t } = useI18n();
+  const [query, setQuery] = useState("");
+  const { data } = useQuery(productsQuery);
   const navigate = useNavigate();
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
-    onClose();
-    navigate({ to: "/shop", search: { q: q || undefined } });
+    close();
+    navigate({ to: "/shop", search: { q: query.trim() || undefined } });
   };
+  const results = searchPieces(data ?? [], query);
   return (
-    <div className="fixed inset-0 z-50 bg-background/98 animate-rise">
-      <button onClick={onClose} aria-label="Close search" className="absolute top-8 end-8"><X className="h-6 w-6" strokeWidth={1} /></button>
-      <form onSubmit={submit} className="mx-auto max-w-3xl px-6 pt-[22vh]">
-        <p className="eyebrow text-beige-dark text-center">{t("search")}</p>
-        <input name="q" autoFocus placeholder={t("searchPlaceholder")} className="mt-6 w-full bg-transparent border-b border-foreground py-4 text-3xl md:text-5xl font-display text-center focus:outline-none placeholder:text-muted-foreground/50" />
-        <div className="mt-10 flex flex-wrap justify-center gap-3">
-          {["Diamond", "Engagement", "Name Bracelet", "Signet", "Earrings"].map((s) => (
-            <button key={s} type="button" onClick={() => { onClose(); navigate({ to: "/shop", search: { q: s } }); }} className="border border-border px-4 py-2 eyebrow hover:border-foreground">{s}</button>
+    <div className="mx-auto max-w-2xl px-6 pb-12 pt-14">
+      <form onSubmit={submit} className="flex items-center border-b border-foreground">
+        <input
+          id="catalog-search"
+          type="search"
+          aria-label={t("search")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("searchPlaceholder")}
+          className="min-w-0 flex-1 py-4 font-display text-2xl sm:text-4xl focus:outline-none"
+        />
+        <button className="p-3" aria-label={t("search")}>
+          <Search />
+        </button>
+      </form>
+      {query.trim() ? (
+        <div className="mt-6 grid gap-3">
+          {results.slice(0, 4).map((p) => (
+            <Link
+              key={p.slug}
+              onClick={close}
+              to="/product/$slug"
+              params={{ slug: p.slug }}
+              className="flex gap-4 items-center hover:text-beige-dark"
+            >
+              <img
+                src={p.image_url}
+                alt=""
+                className="size-14 object-cover bg-ivory"
+                onError={(e) => {
+                  e.currentTarget.hidden = true;
+                }}
+              />
+              <span className="font-display text-xl">{p.name}</span>
+              <span className="ms-auto text-sm">{formatPrice(p.price)}</span>
+            </Link>
+          ))}
+          {data && !results.length && <p>{t("empty")}</p>}
+          {results.length > 0 && (
+            <Link
+              to="/shop"
+              search={{ q: query.trim() }}
+              onClick={close}
+              className="text-link mt-4"
+            >
+              {t("viewAll")} ({results.length})
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div className="mt-8 flex flex-wrap gap-6">
+          {pieceTypes.map((type) => (
+            <Link key={type} to="/shop" search={{ type }} onClick={close} className="text-link">
+              {t(type)}
+            </Link>
           ))}
         </div>
-      </form>
+      )}
     </div>
   );
 }
 
-function MobileMenu({ onClose }: { onClose: () => void }) {
+function CategoryLinks({ id, close }: { id: Category; close: () => void }) {
+  const { t } = useI18n();
+  const { data } = useQuery(productsQuery);
+  const styles = [
+    ...new Set(
+      data
+        ?.filter((p) => p.active && p.category === id)
+        .map((p) => p.subcategory)
+        .filter(Boolean),
+    ),
+  ];
+  return (
+    <>
+      <Link to="/shop" search={{ c: id }} onClick={close}>
+        {t("viewAll")}
+      </Link>
+      {id === "collections" &&
+        pieceTypes.map((type) => (
+          <Link key={type} to="/shop" search={{ type }} onClick={close}>
+            {t(type)}
+          </Link>
+        ))}
+      {styles.map((sub) => (
+        <Link key={sub} to="/shop" search={{ c: id, sub }} onClick={close}>
+          {sub}
+        </Link>
+      ))}
+    </>
+  );
+}
+
+function MobileMenu({ close }: { close: () => void }) {
   const { t, cat } = useI18n();
   const { user, isAdmin } = useAuth();
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<Category | null>(null);
   return (
-    <div className="fixed inset-0 z-50 flex">
-      <button aria-label="Close menu" onClick={onClose} className="absolute inset-0 bg-foreground/30" />
-      <aside className="relative w-[88%] max-w-sm h-full bg-background overflow-y-auto animate-rise">
-        <div className="flex items-center justify-between px-6 py-5 border-b border-border">
-          <img src={images.logo} alt="Rita Yazbeck Jewellery" className="h-12" />
-          <button onClick={onClose} aria-label="Close menu"><X className="h-5 w-5" strokeWidth={1} /></button>
-        </div>
-        <nav className="px-6 py-4">
-          {categories.map((c) => (
-            <div key={c.id} className="border-b border-border">
-              <button onClick={() => setOpen(open === c.id ? null : c.id)} className="w-full flex justify-between items-center py-4 font-display text-2xl">
-                {cat(c.id, c.label)}<ChevronDown className={`h-4 w-4 transition-transform ${open === c.id ? "rotate-180" : ""}`} strokeWidth={1} />
-              </button>
-              {open === c.id && (
-                <div className="pb-4 grid gap-2">
-                  <Link to="/shop" search={{ c: c.id }} onClick={onClose} className="eyebrow text-beige-dark">{t("viewAll")}</Link>
-                  {c.subs.map((s) => <Link key={s} to="/shop" search={{ c: c.id, sub: s }} onClick={onClose} className="text-sm text-muted-foreground">{s}</Link>)}
-                </div>
-              )}
+    <nav className="p-6">
+      <div className="mb-8" onClick={close}>
+        <Brand />
+      </div>
+      <Link to="/shop" onClick={close} className="text-link mb-3">
+        {t("allJewellery")}
+      </Link>
+      {categories.map((c) => (
+        <div key={c.id} className="border-b">
+          <button
+            onClick={() => setOpen(open === c.id ? null : c.id)}
+            aria-expanded={open === c.id}
+            className="w-full py-4 flex justify-between items-center font-display text-2xl"
+          >
+            {cat(c.id, c.label)}
+            <ChevronDown size={16} className={open === c.id ? "rotate-180" : ""} />
+          </button>
+          {open === c.id && (
+            <div className="grid gap-4 pb-5 text-sm">
+              <CategoryLinks id={c.id} close={close} />
             </div>
-          ))}
-          <div className="grid gap-4 py-6 eyebrow">
-            <Link to="/shop" search={{ new: true }} onClick={onClose}>{t("newArrivals")}</Link>
-            <Link to="/our-story" onClick={onClose}>{t("ourStory")}</Link>
-            <Link to="/contact" onClick={onClose}>{t("contact")}</Link>
-            <Link to="/wishlist" onClick={onClose}>{t("wishlist")}</Link>
-            <Link to={user ? "/account" : "/auth"} onClick={onClose}>{user ? t("account") : t("signIn")}</Link>
-            {isAdmin && <Link to="/admin" onClick={onClose}>{t("admin")}</Link>}
-          </div>
-          <div className="border-t border-border pt-4"><LangSelect /></div>
-        </nav>
-      </aside>
-    </div>
+          )}
+        </div>
+      ))}
+      <div className="grid gap-5 py-6 eyebrow">
+        <Link to="/shop" search={{ new: true }} onClick={close}>
+          {t("newArrivals")}
+        </Link>
+        <Link to="/our-story" onClick={close}>
+          {t("ourStory")}
+        </Link>
+        <Link to="/contact" onClick={close}>
+          {t("contact")}
+        </Link>
+        <Link to={user ? "/account" : "/auth"} onClick={close}>
+          {user ? t("account") : t("signIn")}
+        </Link>
+        {isAdmin && (
+          <Link to="/admin" onClick={close}>
+            {t("admin")}
+          </Link>
+        )}
+        <a href={whatsapp()} className="flex items-center gap-2">
+          <WhatsAppIcon />
+          {t("chat")}
+        </a>
+      </div>
+      <div className="border-t pt-5 flex">
+        <LangSelect />
+      </div>
+    </nav>
   );
+}
+
+function Badge({ n }: { n: number }) {
+  return n > 0 ? (
+    <span className="absolute -top-0.5 -end-1 bg-foreground text-background text-[10px] size-4 grid place-items-center rounded-full">
+      {n}
+    </span>
+  ) : null;
 }
 
 export function Header() {
@@ -96,61 +237,150 @@ export function Header() {
   const { slugs } = useWishlist();
   const { user, isAdmin } = useAuth();
   const { t, cat } = useI18n();
-  const announcement = useAnnouncement();
-  const [small, setSmall] = useState(false);
-  const [mega, setMega] = useState<string | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => { const f = () => setSmall(window.scrollY > 40); f(); window.addEventListener("scroll", f); return () => window.removeEventListener("scroll", f); }, []);
+  const [mega, setMega] = useState<Category | null>(null);
+  const [panel, setPanel] = useState<"menu" | "search" | null>(null);
   const active = categories.find((c) => c.id === mega);
-  const Badge = ({ n }: { n: number }) => n > 0 ? <span className="absolute -top-2 -end-3 bg-foreground text-background text-[10px] h-4 min-w-4 px-1 grid place-items-center rounded-full">{n}</span> : null;
+  const close = () => setPanel(null);
+  const hide = () => setMega(null);
+  useEffect(() => {
+    if (!mega) return;
+    const dismiss = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMega(null);
+    };
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [mega]);
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur" onMouseLeave={() => setMega(null)}>
-        {announcement && <div className="bg-beige-dark text-foreground text-center eyebrow py-2 px-4">{announcement}</div>}
-        <div className={`mx-auto max-w-7xl px-6 grid grid-cols-3 items-center transition-all duration-500 ${small ? "py-1" : "py-3"}`}>
-          <div className="flex gap-5 items-center">
-            <button onClick={() => setMenuOpen(true)} aria-label={t("menu")} className="lg:hidden"><Menu className="h-5 w-5" strokeWidth={1} /></button>
-            <button onClick={() => setSearchOpen(true)} aria-label={t("search")} className="flex items-center gap-2"><Search className="h-4 w-4" strokeWidth={1.2} /><span className="eyebrow hidden md:inline">{t("search")}</span></button>
-            <span className="hidden lg:inline"><LangSelect /></span>
+      <Announcement />
+      <header className="masthead" onMouseLeave={hide}>
+        <div className="masthead-inner" onMouseEnter={hide}>
+          <div className="mast-actions">
+            <button
+              onClick={() => setPanel("menu")}
+              aria-label={t("menu")}
+              className="flex lg:hidden"
+            >
+              <Menu />
+            </button>
+            <button
+              className="flex uppercase"
+              onClick={() => setPanel("search")}
+              aria-label={t("search")}
+            >
+              <Search />
+              <span className="hidden lg:block">{t("search")}</span>
+            </button>
+            <div className="hidden lg:block border-s ps-6">
+              <LangSelect />
+            </div>
           </div>
-          <Link to="/" className="justify-self-center"><img src={images.logo} alt="Rita Yazbeck Jewellery" className={`transition-all duration-500 ${small ? "h-12" : "h-20 md:h-24"}`} /></Link>
-          <div className="flex gap-5 justify-self-end items-center">
-            {isAdmin && <Link to="/admin" className="eyebrow hidden md:inline">{t("admin")}</Link>}
-            <Link to={user ? "/account" : "/auth"} aria-label={t("account")} className="hidden sm:inline"><User className="h-4 w-4" strokeWidth={1.2} /></Link>
-            <Link to="/wishlist" aria-label={t("wishlist")} className="relative"><Heart className="h-4 w-4" strokeWidth={1.2} /><Badge n={slugs.length} /></Link>
-            <Link to="/cart" aria-label={t("bag")} className="relative"><ShoppingBag className="h-4 w-4" strokeWidth={1.2} /><Badge n={count} /></Link>
+          <Brand />
+          <div className="mast-actions justify-end">
+            {isAdmin && (
+              <Link to="/admin" className="hidden md:flex">
+                {t("admin")}
+              </Link>
+            )}
+            <Link
+              to={user ? "/account" : "/auth"}
+              aria-label={t("account")}
+              className="hidden sm:flex"
+            >
+              <User />
+            </Link>
+            <Link to="/wishlist" className="flex" aria-label={t("wishlist")}>
+              <Heart />
+              <Badge n={slugs.length} />
+            </Link>
+            <Link to="/cart" className="flex" aria-label={t("bag")}>
+              <ShoppingBag />
+              <Badge n={count} />
+            </Link>
           </div>
         </div>
-        <nav className="hidden lg:flex justify-center gap-9 pb-3 eyebrow border-b border-border">
+        <nav className="desktop-nav hidden lg:flex">
+          <Link to="/shop" search={{ new: true }} onMouseEnter={hide}>
+            {t("newArrivals")}
+          </Link>
           {categories.map((c) => (
-            <Link key={c.id} to="/shop" search={{ c: c.id }} onMouseEnter={() => setMega(c.id)} className={`pb-1 border-b transition-colors ${mega === c.id ? "border-foreground" : "border-transparent"} hover:text-beige-dark`}>{cat(c.id, c.label)}</Link>
+            <Link
+              key={c.id}
+              to="/shop"
+              search={{ c: c.id }}
+              data-open={mega === c.id}
+              onMouseEnter={() => setMega(c.id)}
+              onClick={hide}
+            >
+              {c.id === "bridal" ? t("bridal") : cat(c.id, c.label)} <ChevronDown size={12} />
+            </Link>
           ))}
-          <Link to="/shop" search={{ new: true }} onMouseEnter={() => setMega(null)} className="hover:text-beige-dark">{t("newArrivals")}</Link>
-          <Link to="/our-story" onMouseEnter={() => setMega(null)} className="hover:text-beige-dark">{t("ourStory")}</Link>
-          <Link to="/contact" onMouseEnter={() => setMega(null)} className="hover:text-beige-dark">{t("contact")}</Link>
+          <Link to="/our-story" onMouseEnter={hide}>
+            {t("ourStory")}
+          </Link>
+          <Link to="/contact" onMouseEnter={hide}>
+            {t("contact")}
+          </Link>
         </nav>
         {active && (
-          <div className="hidden lg:block absolute inset-x-0 top-full bg-background border-b border-border shadow-[0_30px_60px_-30px_color-mix(in_oklab,var(--foreground)_25%,transparent)] animate-rise">
-            <div className="mx-auto max-w-7xl px-6 py-10 grid grid-cols-[1fr_1fr_360px] gap-10">
-              <div className="col-span-2">
-                <p className="eyebrow text-beige-dark mb-5">{cat(active.id, active.label)}</p>
-                <div className="grid grid-cols-3 gap-x-8 gap-y-3">
-                  {active.subs.map((s) => <Link key={s} to="/shop" search={{ c: active.id, sub: s }} onClick={() => setMega(null)} className="text-sm hover:text-beige-dark transition-colors">{s}</Link>)}
-                </div>
-                <Link to="/shop" search={{ c: active.id }} onClick={() => setMega(null)} className="inline-block mt-8 eyebrow border-b border-foreground pb-1">{t("viewAll")}</Link>
+          <div
+            className="absolute inset-x-0 top-full hidden lg:block bg-background shadow-xl border-t"
+            key={active.id}
+          >
+            <div className="mx-auto max-w-5xl px-8 py-8 grid grid-cols-[1fr_1fr_230px] gap-8 animate-rise">
+              <Link
+                to="/shop"
+                search={{ c: active.id }}
+                onClick={hide}
+                className="font-display text-4xl"
+              >
+                {cat(active.id, active.label)}
+                <ArrowRight className="mt-4 rtl:rotate-180" />
+              </Link>
+              <div className="grid content-start gap-3 text-sm [&_a:hover]:text-beige-dark">
+                <CategoryLinks id={active.id} close={hide} />
               </div>
-              <Link to="/shop" search={{ c: active.id }} onClick={() => setMega(null)} className="group block">
-                <div className="aspect-[4/3] overflow-hidden"><img src={active.image} alt={active.label} className="h-full w-full object-cover transition-transform duration-[1.2s] group-hover:scale-105" /></div>
-                <p className="mt-3 font-display text-xl">{active.blurb}</p>
+              <Link to="/shop" search={{ c: active.id }} onClick={hide}>
+                <img
+                  src={active.image}
+                  onError={(e) => {
+                    e.currentTarget.hidden = true;
+                  }}
+                  alt={cat(active.id, active.label)}
+                  className="aspect-[5/3] w-full object-cover bg-ivory"
+                />
               </Link>
             </div>
           </div>
         )}
       </header>
-      {searchOpen && <SearchOverlay onClose={() => setSearchOpen(false)} />}
-      {menuOpen && <MobileMenu onClose={() => setMenuOpen(false)} />}
+      <Dialog.Root
+        open={!!panel}
+        onOpenChange={(open) => {
+          if (!open) close();
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/45 backdrop-blur-sm" />
+          <Dialog.Content
+            onOpenAutoFocus={(e) => {
+              if (panel === "search") {
+                e.preventDefault();
+                document.getElementById("catalog-search")?.focus();
+              }
+            }}
+            aria-describedby={undefined}
+            className={`fixed top-0 z-50 overflow-y-auto bg-background animate-rise ${panel === "menu" ? "start-0 w-[88%] max-w-sm h-dvh" : "inset-x-0 max-h-[90dvh]"}`}
+          >
+            <Dialog.Title className="sr-only">{t(panel ?? "menu")}</Dialog.Title>
+            <Dialog.Close aria-label={t("close")} className="absolute end-3 top-3 p-3">
+              <X size={20} />
+            </Dialog.Close>
+            {panel === "menu" ? <MobileMenu close={close} /> : <SearchPanel close={close} />}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </>
   );
 }

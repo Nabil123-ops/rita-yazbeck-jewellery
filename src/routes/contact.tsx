@@ -1,11 +1,52 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useI18n } from "@/lib/i18n";
+import { phone, whatsapp } from "@/lib/jewellery";
+import { WhatsAppIcon } from "@/components/site/Brand";
 export const Route = createFileRoute("/contact")({
-  head: () => ({ meta: [{ title: "Contact & Concierge — Rita Yazbeck Jewellery" }, { name: "description", content: "Speak with the Rita Yazbeck jewellery concierge about orders, sizing and custom designs." }, { property: "og:title", content: "Contact & Concierge — Rita Yazbeck Jewellery" }, { property: "og:description", content: "Speak with the Rita Yazbeck jewellery concierge about orders, sizing and custom designs." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
-  component: () => (
-    <div className="mx-auto max-w-2xl px-6 py-20 text-center">
-      <p className="eyebrow text-beige-dark">Concierge</p><h1 className="text-5xl mt-4">Contact us</h1>
-      <p className="mt-6 text-muted-foreground">For orders, sizing, engraving or a custom design, our concierge is here for you. All orders are paid in cash on delivery.</p>
-      <div className="mt-10 border border-border p-8 bg-ivory space-y-2"><p className="eyebrow">Opening hours</p><p>Monday – Saturday · 10:00 – 19:00</p></div>
-    </div>
-  ),
+  head: () => ({
+    meta: [
+      { title: "Contact & Concierge — Rita Yazbeck Jewellery" },
+      {
+        name: "description",
+        content:
+          "Speak with the Rita Yazbeck jewellery concierge about orders, sizing and custom designs.",
+      },
+      { property: "og:title", content: "Contact & Concierge — Rita Yazbeck Jewellery" },
+      {
+        property: "og:description",
+        content:
+          "Speak with the Rita Yazbeck jewellery concierge about orders, sizing and custom designs.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Contact,
 });
+
+function Contact() {
+  const { t } = useI18n();
+  return (
+    <section className="feature">
+      <img src="/editorial/necklaces.webp" alt="" />
+      <div>
+        <p className="eyebrow text-beige-dark">{t("concierge")}</p>
+        <h1 className="mt-4">{t("contactUs")}</h1>
+        <p className="mt-5 leading-7 text-muted-foreground max-w-md">{t("help")}</p>
+        <a className="action mt-7" href={whatsapp()} target="_blank" rel="noopener noreferrer">
+          <WhatsAppIcon />
+          {t("chat")}
+        </a>
+        <p className="mt-7">
+          <a href={whatsapp()} dir="ltr">
+            {phone}
+          </a>
+        </p>
+        <p className="mt-2 text-sm">
+          {t("hours")} · <bdi dir="ltr">10:00 – 19:00</bdi>
+        </p>
+        <p className="text-sm text-muted-foreground mt-3">{t("payment")}</p>
+      </div>
+    </section>
+  );
+}
