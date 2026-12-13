@@ -9,6 +9,16 @@ export type Lang = (typeof languages)[number]["code"];
 
 const dict = {
   en: {
+    skipIntro: "Skip introduction",
+    quickView: "Quick view",
+    details: "View details",
+    personal: "Make it yours",
+    consultation: "Ask about an engraving",
+    sample: "Illustrative preview",
+    inscription: "Enter a name or date",
+    engravingMessage: "Hello, could you advise me on engraving a piece of jewellery?",
+    engraving:
+      "Try a name, a date or initials on the bracelet. Ask us which pieces can carry your inscription.",
     rings: "Rings",
     necklaces: "Necklaces",
     earrings: "Earrings",
@@ -73,6 +83,16 @@ const dict = {
     admin: "Admin",
   },
   fr: {
+    skipIntro: "Passer l’introduction",
+    quickView: "Aperçu",
+    details: "Voir les détails",
+    personal: "À votre image",
+    consultation: "Demander une gravure",
+    sample: "Aperçu indicatif",
+    inscription: "Votre prénom ou une date",
+    engravingMessage: "Bonjour, pourriez-vous me conseiller pour faire graver un bijou ?",
+    engraving:
+      "Essayez un prénom, une date ou des initiales sur le bracelet. Demandez-nous quels bijoux peuvent recevoir votre gravure.",
     rings: "Bagues",
     necklaces: "Colliers",
     earrings: "Boucles d’oreilles",
@@ -137,6 +157,16 @@ const dict = {
     admin: "Admin",
   },
   ar: {
+    skipIntro: "تخطّي المقدّمة",
+    quickView: "نظرة سريعة",
+    details: "عرض التفاصيل",
+    personal: "لمستكِ الخاصة",
+    consultation: "استفسري عن النقش",
+    sample: "معاينة توضيحية",
+    inscription: "اكتبي اسماً أو تاريخاً",
+    engravingMessage: "مرحباً، هل يمكنكم مساعدتي في اختيار قطعة للنقش عليها؟",
+    engraving:
+      "جرّبي اسماً أو تاريخاً أو حروفاً على السوار، واسألينا عن القطع التي تناسب النقش الذي اخترتِه.",
     rings: "خواتم",
     necklaces: "قلائد",
     earrings: "أقراط",

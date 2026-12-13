@@ -4,7 +4,8 @@ import { productsQuery } from "@/lib/catalog";
 import { useI18n } from "@/lib/i18n";
 import { ProductCard } from "@/components/site/ProductCard";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Gem, Gift, Truck } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Engraving } from "@/components/site/Engraving";
 import { pieceTypes } from "@/lib/jewellery";
 
 export const Route = createFileRoute("/")({
@@ -52,7 +53,7 @@ const slides = [
 function Campaign() {
   const { t, lang } = useI18n();
   const [index, setIndex] = useState(0);
-  const start = useRef(0);
+  const start = useRef({ x: 0, y: 0 });
   const move = (delta: number) => setIndex((i) => (i + delta + slides.length) % slides.length);
   const current = slides[index]!;
   return (
@@ -60,22 +61,28 @@ function Campaign() {
       className="campaign"
       aria-label={t("collections")}
       onTouchStart={(e) => {
-        start.current = e.touches[0]!.clientX;
+        const touch = e.touches[0]!;
+        start.current = { x: touch.clientX, y: touch.clientY };
       }}
       onTouchEnd={(e) => {
-        const dx = e.changedTouches[0]!.clientX - start.current;
+        const touch = e.changedTouches[0]!;
+        const dx = touch.clientX - start.current.x;
+        if (Math.abs(touch.clientY - start.current.y) > Math.abs(dx)) return;
         if (Math.abs(dx) > 60) move(Math.sign(dx) * (lang === "ar" ? 1 : -1));
       }}
     >
-      <img
-        key={current.image}
-        className={index === 0 ? "campaign-photo" : "campaign-photo still"}
-        src={`/editorial/${current.image}.webp`}
-        alt=""
-        fetchPriority="high"
-      />
+      {slides.map((slide, i) => (
+        <img
+          key={slide.image}
+          className={i === 0 ? "campaign-photo" : "campaign-photo still"}
+          data-active={i === index}
+          src={`/editorial/${slide.image}.webp`}
+          alt=""
+          fetchPriority={i === 0 ? "high" : "low"}
+        />
+      ))}
       <div className="campaign-content" aria-live="polite">
-        <div key={current.tag} className="animate-rise">
+        <div key={current.tag} className="campaign-lines">
           <p className="eyebrow campaign-tag">{t(current.tag)}</p>
           <h1>
             {t(current.title)}
@@ -119,12 +126,40 @@ function Campaign() {
 
 function Home() {
   const { data: products = [] } = useQuery(productsQuery);
+  useEffect(() => {
+    if (
+      !("IntersectionObserver" in window) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          if (!isIntersecting) continue;
+          target.setAttribute("data-reveal", "shown");
+          observer.unobserve(target);
+        }
+      },
+      { rootMargin: "0px 0px -4% 0px" },
+    );
+    const sections = document.querySelectorAll<HTMLElement>("main [data-reveal]");
+    for (const section of sections) {
+      if (section.dataset["reveal"] === "shown") continue;
+      if (section.getBoundingClientRect().top < window.innerHeight) {
+        section.dataset["reveal"] = "shown";
+        continue;
+      }
+      section.dataset["reveal"] = "pending";
+      observer.observe(section);
+    }
+    return () => observer.disconnect();
+  }, [products.length]);
   const arrivals = products.filter((p) => p.is_new && p.active).slice(0, 4);
   const { t } = useI18n();
   return (
     <>
       <Campaign />
-      <section className="wrap category-section">
+      <section className="wrap category-section" data-reveal="">
         <h2 className="section-title">{t("shopBy")}</h2>
         <div className="grid grid-cols-2 gap-x-3 gap-y-7 lg:grid-cols-4 lg:gap-5">
           {pieceTypes.map((type) => (
@@ -140,8 +175,8 @@ function Home() {
           ))}
         </div>
       </section>
-      <section className="feature">
-        <img src="/editorial/rings.webp" alt="" loading="lazy" />
+      <section className="feature bridal-feature" data-reveal="">
+        <img src="/editorial/bridal.webp" alt="" loading="lazy" />
         <div>
           <p className="eyebrow text-beige-dark mb-5">{t("bridal")}</p>
           <h2>
@@ -155,7 +190,7 @@ function Home() {
         </div>
       </section>
       {arrivals.length > 0 && (
-        <section className="wrap py-16 lg:py-24">
+        <section className="wrap py-16 lg:py-24" data-reveal="">
           <div className="flex items-center justify-between mb-8">
             <h2 className="text-4xl md:text-5xl">{t("newArrivals")}</h2>
             <Link className="text-link" to="/shop" search={{ new: true }}>
@@ -171,6 +206,7 @@ function Home() {
           </div>
         </section>
       )}
+      <Engraving />
       <section className="border-t">
         <div className="wrap py-12 grid gap-8 md:grid-cols-3 md:divide-x text-center">
           {(

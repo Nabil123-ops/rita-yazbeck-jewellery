@@ -16,6 +16,7 @@ import { CartProvider } from "@/lib/cart";
 import { AuthProvider } from "@/lib/auth";
 import { I18nProvider } from "@/lib/i18n";
 import { Header } from "@/components/site/Header";
+import { Loader } from "@/components/site/Loader";
 import { Footer } from "@/components/site/Footer";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -144,6 +145,7 @@ function RootComponent() {
       <AuthProvider>
         <I18nProvider>
           <CartProvider>
+            <Loader />
             <Header />
             <main>
               <Outlet />

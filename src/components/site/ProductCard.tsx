@@ -4,13 +4,14 @@ import { formatPrice, type Product } from "@/lib/catalog";
 import { useWishlist } from "@/lib/wishlist";
 import { useI18n } from "@/lib/i18n";
 import { PieceImage } from "./PieceImage";
+import { QuickView } from "./QuickView";
 
 export function ProductCard({ p }: { p: Product }) {
   const { slugs, toggle } = useWishlist();
   const { t } = useI18n();
   const saved = slugs.includes(p.slug);
   return (
-    <article className="group relative">
+    <article className="group relative piece-card">
       <button
         onClick={() => toggle(p.slug)}
         aria-pressed={saved}
@@ -37,6 +38,7 @@ export function ProductCard({ p }: { p: Product }) {
           <p className="mt-2 text-sm font-semibold">{formatPrice(p.price)}</p>
         </div>
       </Link>
+      <QuickView piece={p} />
     </article>
   );
 }
