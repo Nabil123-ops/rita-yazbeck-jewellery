@@ -1,13 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { categories, images, products } from "@/lib/catalog";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { categories, images, productsQuery } from "@/lib/catalog";
+import { useI18n } from "@/lib/i18n";
 import { ProductCard } from "@/components/site/ProductCard";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Rita Yazbeck Jewellery — Fine Gold & Diamond Jewellery" }, { name: "description", content: "Discover fine gold and diamond jewellery for women, men, babies and brides. Cash on delivery." }, { property: "og:title", content: "Rita Yazbeck Jewellery — Fine Gold & Diamond Jewellery" }, { property: "og:description", content: "Discover fine gold and diamond jewellery for women, men, babies and brides. Cash on delivery." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(productsQuery),
   component: Home,
 });
 
 function Home() {
+  const { data: products } = useSuspenseQuery(productsQuery);
+  const { t, cat } = useI18n();
   return (
     <>
       <section className="relative h-[82vh] min-h-[520px] overflow-hidden">
@@ -18,19 +23,19 @@ function Home() {
           <h1 className="text-5xl md:text-7xl leading-[1.05] max-w-xl">Gold that tells<br /><em>your story</em></h1>
           <p className="mt-6 max-w-md text-muted-foreground">Fine jewellery crafted in 18K and 21K gold, set with brilliant diamonds — made to be worn, loved and passed on.</p>
           <div className="mt-10 flex gap-4">
-            <Link to="/shop" className="bg-foreground text-background px-8 py-4 eyebrow hover:bg-beige-dark hover:text-foreground transition-colors">Discover</Link>
+            <Link to="/shop" className="bg-foreground text-background px-8 py-4 eyebrow hover:bg-beige-dark hover:text-foreground transition-colors">{t("discover")}</Link>
             <Link to="/shop" search={{ c: "bridal" }} className="border border-foreground px-8 py-4 eyebrow hover:bg-foreground hover:text-background transition-colors">Bridal</Link>
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-6 py-24">
-        <div className="text-center mb-14"><p className="eyebrow text-beige-dark">Explore</p><h2 className="text-4xl md:text-5xl mt-3">The Collections</h2><div className="mx-auto mt-6 h-px w-16 bg-beige-dark" /></div>
+        <div className="text-center mb-14"><p className="eyebrow text-beige-dark">Explore</p><h2 className="text-4xl md:text-5xl mt-3">{t("collections")}</h2><div className="mx-auto mt-6 h-px w-16 bg-beige-dark" /></div>
         <div className="grid gap-6 md:grid-cols-4">
-          {categories.map((c) => (
+          {categories.slice(0, 4).map((c) => (
             <Link key={c.id} to="/shop" search={{ c: c.id }} className="group">
               <div className="aspect-[3/4] overflow-hidden"><img src={c.image} alt={c.label} loading="lazy" className="h-full w-full object-cover transition-transform duration-[1.2s] group-hover:scale-105" /></div>
-              <h3 className="text-2xl mt-4">{c.label}</h3><p className="text-sm text-muted-foreground">{c.blurb}</p>
+              <h3 className="text-2xl mt-4">{cat(c.id, c.label)}</h3><p className="text-sm text-muted-foreground">{c.blurb}</p>
             </Link>
           ))}
         </div>
@@ -44,7 +49,7 @@ function Home() {
       </section>
 
       <section className="mx-auto max-w-7xl px-6 py-24">
-        <div className="text-center mb-14"><p className="eyebrow text-beige-dark">Most Loved</p><h2 className="text-4xl md:text-5xl mt-3">New Arrivals</h2></div>
+        <div className="text-center mb-14"><p className="eyebrow text-beige-dark">Most Loved</p><h2 className="text-4xl md:text-5xl mt-3">{t("newArrivals")}</h2></div>
         <div className="grid gap-x-6 gap-y-14 grid-cols-2 md:grid-cols-4">{products.slice(0, 4).map((p) => <ProductCard key={p.slug} p={p} />)}</div>
       </section>
 

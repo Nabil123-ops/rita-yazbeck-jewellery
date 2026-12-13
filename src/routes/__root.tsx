@@ -13,6 +13,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CartProvider } from "@/lib/cart";
+import { AuthProvider } from "@/lib/auth";
+import { I18nProvider } from "@/lib/i18n";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { Loader } from "@/components/site/Loader";
@@ -129,6 +131,8 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <AuthProvider>
+      <I18nProvider>
       <CartProvider>
         <Loader />
         <Header />
@@ -138,6 +142,8 @@ function RootComponent() {
         <Footer />
         <Toaster />
       </CartProvider>
+      </I18nProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

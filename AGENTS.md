@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Products, orders, wishlists, roles and the announcement live in Lovable Cloud tables; orders are written only via server functions that re-price from the products table, so browser prices are never trusted.

@@ -1,3 +1,5 @@
+import { queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import hero from "@/assets/hero.jpg.asset.json";
 import ring from "@/assets/ring.jpg.asset.json";
 import necklace from "@/assets/necklace.jpg.asset.json";
@@ -13,28 +15,34 @@ export const images = {
   earrings: earrings.url, baby: baby.url, men: men.url, bridal: bridal.url, logo: logo.url,
 };
 
-export type Category = "women" | "men" | "kids" | "bridal";
-export const categories: { id: Category; label: string; image: string; blurb: string }[] = [
-  { id: "women", label: "Women", image: images.necklace, blurb: "Necklaces, earrings, bracelets and rings" },
-  { id: "men", label: "Men", image: images.men, blurb: "Signet rings, chains and bracelets" },
-  { id: "kids", label: "Babies & Kids", image: images.baby, blurb: "Name bracelets and baptism gifts" },
-  { id: "bridal", label: "Engagement & Wedding", image: images.bridal, blurb: "Solitaires, bands and bridal sets" },
+export type Category = "women" | "men" | "kids" | "bridal" | "collections";
+export const categoryIds = ["women", "men", "kids", "bridal", "collections"] as const;
+
+export const categories: { id: Category; label: string; image: string; blurb: string; subs: string[] }[] = [
+  { id: "women", label: "Women", image: images.necklace, blurb: "Necklaces, earrings, bracelets and rings",
+    subs: ["Rings", "Earrings", "Bracelets", "Necklaces", "Pendants", "Bangles", "Anklets", "Chains", "Charms", "Brooches", "Matching Sets", "Personalized Jewellery", "Diamond Jewellery", "Everyday Jewellery", "Luxury Jewellery"] },
+  { id: "men", label: "Men", image: images.men, blurb: "Signet rings, chains and bracelets",
+    subs: ["Rings", "Wedding Bands", "Bracelets", "Chains", "Necklaces", "Pendants", "Cufflinks", "Signet Rings", "Leather & Gold Bracelets", "Personalized Jewellery", "Religious Jewellery"] },
+  { id: "kids", label: "Babies & Kids", image: images.baby, blurb: "Name bracelets and baptism gifts",
+    subs: ["Baby Bracelets", "Baby Earrings", "Baby Necklaces", "Baby Pendants", "Name Bracelets", "Identity Bracelets", "Personalized Gifts", "Newborn Gifts", "Baptism Gifts", "Birthday Gifts", "Kids Jewellery", "Baby Jewellery Sets"] },
+  { id: "bridal", label: "Engagement & Wedding", image: images.bridal, blurb: "Solitaires, bands and bridal sets",
+    subs: ["Engagement Rings", "Wedding Bands", "Diamond Rings", "Solitaire Rings", "Eternity Rings", "Bridal Jewellery", "Bridal Sets", "Couple Rings", "Anniversary Rings", "Custom Engagement Rings"] },
+  { id: "collections", label: "Collections", image: images.earrings, blurb: "Diamonds, pearls, gemstones and more",
+    subs: ["Jewellery Sets", "Diamonds", "Pearls", "Gemstones", "Religious Jewellery", "Limited Editions", "Signature Collection", "Timeless Classics", "Best Sellers", "Special Offers"] },
 ];
 
 export type Product = {
-  slug: string; name: string; price: number; category: Category; material: string;
-  image: string; description: string; isNew?: boolean;
+  slug: string; name: string; price: number; category: string; subcategory: string; material: string;
+  image_url: string; description: string; is_new: boolean; active: boolean;
 };
 
-export const products: Product[] = [
-  { slug: "lumiere-solitaire", name: "Lumière Solitaire Ring", price: 2450, category: "bridal", material: "18K Yellow Gold · Diamond", image: images.ring, description: "A single brilliant diamond held aloft in a slender band of 18K gold — the purest expression of a promise.", isNew: true },
-  { slug: "aurore-pendant", name: "Aurore Diamond Pendant", price: 890, category: "women", material: "18K Yellow Gold · Diamond", image: images.necklace, description: "A whisper-fine chain carrying a luminous diamond, designed to be worn every day and treasured for a lifetime.", isNew: true },
-  { slug: "eternelle-bangle", name: "Éternelle Bangle", price: 1650, category: "women", material: "18K Yellow Gold · Diamonds", image: images.bracelet, description: "A sculpted bangle set with a constellation of diamonds, catching light with every movement." },
-  { slug: "celeste-drops", name: "Céleste Drop Earrings", price: 1180, category: "women", material: "18K Yellow Gold · Diamonds", image: images.earrings, description: "Graceful drops of gold and diamond that frame the face with quiet radiance.", isNew: true },
-  { slug: "petit-ange-bracelet", name: "Petit Ange Name Bracelet", price: 320, category: "kids", material: "18K Yellow Gold", image: images.baby, description: "A delicate name bracelet for the littlest ones, personalised by hand — a first heirloom." },
-  { slug: "heritage-signet", name: "Héritage Signet Ring", price: 1350, category: "men", material: "21K Yellow Gold", image: images.men, description: "A bold signet in solid gold, ready to carry your initials or family crest." },
-  { slug: "union-bands", name: "Union Wedding Bands", price: 1900, category: "bridal", material: "18K Yellow Gold · Pair", image: images.bridal, description: "A matching pair of polished wedding bands, crafted to be worn side by side forever." },
-];
+export const productsQuery = queryOptions({
+  queryKey: ["products"],
+  queryFn: async (): Promise<Product[]> => {
+    const { data, error } = await supabase.from("products").select("*").order("created_at", { ascending: false });
+    if (error) throw error;
+    return data.map((p) => ({ ...p, price: Number(p.price) }));
+  },
+});
 
 export const formatPrice = (n: number) => `$${n.toLocaleString("en-US")}`;
-export const findProduct = (slug: string) => products.find((p) => p.slug === slug);

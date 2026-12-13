@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { findProduct, formatPrice } from "@/lib/catalog";
+import { useQuery } from "@tanstack/react-query";
+import { formatPrice, productsQuery } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
-import { placeOrder } from "@/lib/orders.functions";
+import { placeOrder, placeOrderSignedIn } from "@/lib/orders.functions";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({ meta: [{ title: "Checkout — Cash on Delivery — Rita Yazbeck" }, { name: "description", content: "Complete your order and pay in cash on delivery." }, { property: "og:title", content: "Checkout — Cash on Delivery — Rita Yazbeck" }, { property: "og:description", content: "Complete your order and pay in cash on delivery." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -13,8 +15,13 @@ export const Route = createFileRoute("/checkout")({
 const field = "w-full border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:border-foreground";
 
 function Checkout() {
+  const { data: all = [] } = useQuery(productsQuery);
+  const findProduct = (slug: string) => all.find((p) => p.slug === slug);
   const { lines, clear } = useCart();
-  const send = useServerFn(placeOrder);
+  const { user } = useAuth();
+  const sendGuest = useServerFn(placeOrder);
+  const sendUser = useServerFn(placeOrderSignedIn);
+  const send = user ? sendUser : sendGuest;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<string | null>(null);
