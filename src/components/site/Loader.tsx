@@ -52,39 +52,33 @@ export function Loader() {
         className="intro-skip"
         onChange={() => setShow(false)}
       />
-      <div className="jewel-orbit" aria-hidden="true">
+      <div className="jewel-orbit" dir="ltr" aria-hidden="true">
         <div className="intro-emblem">
-          {/* Two outward-facing copies keep the initials legible on both sides. */}
-          {[0, 1].map((side) => (
-            <span className="emblem-face" key={side}>
-              <img
-                src="/editorial/ry-emblem.webp"
-                alt=""
-                width="294"
-                height="240"
-                fetchPriority="high"
-              />
-            </span>
-          ))}
+          <img
+            src="/editorial/ry-emblem.webp"
+            alt=""
+            width="294"
+            height="240"
+            fetchPriority="high"
+          />
+          <img
+            src="/editorial/ry-wordmark.webp"
+            alt=""
+            width="608"
+            height="112"
+            fetchPriority="high"
+          />
         </div>
       </div>
-      <img
-        className="intro-name"
-        src="/editorial/ry-wordmark.webp"
-        alt="Rita Yazbeck Jewellery"
-        width="608"
-        height="112"
-        fetchPriority="high"
-      />
-      <div className="intro-bottom">
-        <span role="status">{t("loading")}</span>
-        <span className="intro-meter" aria-hidden="true">
-          <span />
-        </span>
-        <span className="intro-hint" aria-hidden="true">
-          {t("skipIntro")}
-        </span>
-      </div>
+      <span className="intro-name" dir="ltr">
+        Rita Yazbeck Jewellery
+      </span>
+      <span className="intro-caption" role="status">
+        {t("introCaption")}
+      </span>
+      <span className="intro-meter" aria-hidden="true">
+        <span />
+      </span>
     </div>
   );
 }

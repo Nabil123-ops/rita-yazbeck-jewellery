@@ -24,16 +24,17 @@ describe("Boutique intro", () => {
     try {
       const { container } = render(<Loader />);
       expect(container.querySelector(".jewel-intro")).toHaveStyle({ "--intro-time": "6000ms" });
-      expect(container.querySelector(".emblem-face img")).toHaveAttribute(
+      expect(container.querySelector(".intro-emblem img:first-child")).toHaveAttribute(
         "src",
         "/editorial/ry-emblem.webp",
       );
-      expect(screen.getByAltText("Rita Yazbeck Jewellery")).toHaveAttribute(
+      expect(container.querySelector(".intro-emblem img:last-child")).toHaveAttribute(
         "src",
         "/editorial/ry-wordmark.webp",
       );
+      expect(screen.getByText("Rita Yazbeck Jewellery")).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(5900));
-      expect(screen.getByRole("status")).toHaveTextContent("Loading…");
+      expect(screen.getByRole("status")).toHaveTextContent("Crafting your experience…");
       act(() => vi.advanceTimersByTime(400));
       expect(screen.queryByRole("status")).toBeNull();
     } finally {
