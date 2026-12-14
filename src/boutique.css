@@ -1,25 +1,29 @@
-/* The opening is deliberately finite, including when scripts load slowly. */
+/* The original RY emblem turns above the stationary wordmark. */
 .jewel-intro {
-  --gold: oklch(0.84 0.083 76);
+  --gold: oklch(0.73 0.125 77);
+  --spin-time: calc(var(--intro-time) * 0.9);
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
   z-index: 100;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(ellipse at 50% 40%, oklch(0.31 0.037 57), transparent 65%),
-    oklch(0.164 0.014 46);
-  color: var(--ivory);
-  animation: curtain 1.86s both;
+  padding-bottom: 8svh;
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    oklch(1 0 0) 6%,
+    oklch(0.984 0.012 82) 56%,
+    oklch(0.926 0.029 75)
+  );
+  color: var(--espresso);
+  animation: curtain var(--intro-time) both;
   contain: paint;
+  touch-action: pinch-zoom;
 }
 @keyframes curtain {
   0%,
-  74% {
+  92% {
     opacity: 1;
     visibility: visible;
   }
@@ -30,16 +34,16 @@
   }
 }
 .jewel-orbit {
-  width: clamp(140px, min(47vw, 30vh), 228px);
+  width: min(55vw, 32svh, 244px);
   aspect-ratio: 1;
   border-radius: 50%;
   display: grid;
   place-items: center;
   position: relative;
-  flex-shrink: 0;
-  background: radial-gradient(ellipse at center, oklch(0.62 0.09 70/0.16), transparent 72%);
-  border: 1px solid oklch(0.79 0.092 76/0.18);
-  animation: float-in 1.5s cubic-bezier(0.16, 0.8, 0.3, 1) both;
+  flex: none;
+  border: 1px solid oklch(0.79 0.092 76/0.26);
+  mix-blend-mode: multiply;
+  animation: signature 0.65s ease-out both;
 }
 .jewel-orbit::before,
 .jewel-orbit::after {
@@ -49,67 +53,86 @@
 }
 .jewel-orbit::before {
   inset: -1px;
-  background: conic-gradient(from 20deg, transparent 30%, var(--gold), transparent 70%);
+  background: conic-gradient(
+    from 20deg,
+    transparent 20%,
+    var(--gold),
+    transparent 50%,
+    transparent 70%,
+    var(--gold),
+    transparent
+  );
   mask: radial-gradient(closest-side, transparent calc(100% - 1.5px), black calc(100% - 0.5px));
-  animation: orbit 1.5s linear both;
+  animation: orbit var(--spin-time) ease-in-out both;
 }
 .jewel-orbit::after {
-  inset: 5%;
-  border: 1px solid oklch(0.79 0.092 76/0.1);
-}
-.jewel-orbit picture {
-  width: 78%;
-  filter: drop-shadow(0 8px 12px oklch(0.13 0.02 55/0.3));
-}
-.jewel-glint {
-  position: absolute;
-  left: 55%;
-  top: 14%;
-  width: 14%;
-  height: 14%;
-  background: oklch(0.99 0.025 95);
-  clip-path: polygon(50% 0, 56% 42%, 100% 50%, 56% 57%, 50% 100%, 44% 57%, 0 50%, 44% 42%);
-  animation: gleam 1.35s ease both;
+  inset: 4%;
+  border: 1px solid oklch(0.79 0.092 76/0.17);
 }
 @keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.intro-emblem {
+  position: relative;
+  width: 70%;
+  aspect-ratio: 294 / 240;
+  transform-style: preserve-3d;
+  animation: turn-logo calc(var(--spin-time) / 2) cubic-bezier(0.45, 0.03, 0.55, 0.97) 2 both;
+}
+.emblem-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  transform: translateZ(0.5px);
+}
+.emblem-face + .emblem-face {
+  transform: rotateY(180deg) translateZ(0.5px);
+}
+.emblem-face::after {
+  position: absolute;
+  content: "";
+  top: 1%;
+  left: 64%;
+  width: 15%;
+  aspect-ratio: 1;
+  background: oklch(1 0 0);
+  clip-path: polygon(50% 0, 56% 42%, 100% 50%, 56% 57%, 50% 100%, 44% 57%, 0 50%, 44% 42%);
+  animation: gleam var(--spin-time) both;
+}
+@keyframes turn-logo {
   from {
-    transform: rotate(-200deg);
+    transform: perspective(620px) rotateY(0);
   }
   to {
-    transform: rotate(160deg);
+    transform: perspective(620px) rotateY(360deg);
   }
 }
 @keyframes gleam {
   0%,
-  12%,
-  36%,
-  70%,
-  96%,
+  6%,
+  15%,
+  45%,
+  56%,
+  90%,
   100% {
     scale: 0;
     opacity: 0;
   }
-  23%,
-  81% {
+  10%,
+  50%,
+  95% {
     scale: 1;
     opacity: 1;
   }
 }
-@keyframes float-in {
-  from {
-    transform: translateY(8px) scale(0.9);
-  }
-  to {
-    transform: none;
-  }
-}
 .intro-name {
-  font: 400 clamp(1.85rem, 5vw, 3.25rem)/1.2 var(--font-display);
-  margin-top: clamp(20px, 4vh, 40px);
-  text-transform: uppercase;
-  letter-spacing: 0.13em;
-  padding-left: 0.13em;
-  animation: signature 0.78s ease-out both;
+  width: min(78vw, 49svh, 350px);
+  height: auto;
+  margin-top: min(4svh, 32px);
+  mix-blend-mode: multiply;
+  animation: signature 0.75s 0.1s ease-out both;
 }
 @keyframes signature {
   from {
@@ -121,39 +144,92 @@
     transform: none;
   }
 }
-.intro-name small {
-  color: var(--gold);
-  font: 500 clamp(0.56rem, 1vw, 0.72rem)/1 var(--font-sans);
-  margin-top: 0.95rem;
-  padding-left: 0.54em;
-  letter-spacing: 0.54em;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-}
-.intro-name small::before,
-.intro-name small::after {
-  content: "";
-  width: 2rem;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.5;
+.intro-bottom {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom), 6svh);
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  color: var(--beige-dark);
+  font: 600 0.67rem/1.4 var(--font-sans);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
 }
 .intro-meter {
-  margin-top: clamp(24px, 6vh, 64px);
-  width: clamp(105px, 12vw, 170px);
-  height: 1px;
-  background: oklch(0.87 0.06 80/0.2);
+  width: min(64vw, 320px);
+  height: 2px;
+  background: oklch(0.87 0.06 80/0.45);
 }
-.intro-meter::after {
+.intro-meter > span {
   display: block;
-  content: "";
+  position: relative;
   height: 100%;
-  background: var(--gold);
-  transform-origin: left;
-  animation: fill-line 1.42s cubic-bezier(0.4, 0, 0.2, 1) both;
+  background: linear-gradient(90deg, var(--beige-dark), var(--gold));
+  animation: load-logo calc(var(--intro-time) * 0.92) linear both;
 }
+.intro-meter > span::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  position: absolute;
+  top: -2.5px;
+  inset-inline-end: -3.5px;
+  background: var(--gold);
+  box-shadow: 0 0 10px var(--champagne);
+  rotate: 45deg;
+}
+@keyframes load-logo {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.intro-hint {
+  text-transform: none;
+  letter-spacing: 0.035em;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+@media (max-height: 440px) {
+  .jewel-intro {
+    padding-bottom: 18svh;
+  }
+  .intro-bottom {
+    bottom: max(env(safe-area-inset-bottom), 3svh);
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jewel-intro {
+    animation-duration: 0.32s !important;
+  }
+  .intro-emblem,
+  .jewel-orbit::before {
+    animation: none;
+  }
+  .emblem-face::after {
+    display: none;
+  }
+}
+.intro-skip {
+  cursor: pointer;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  z-index: 1;
+}
+.jewel-intro:has(.intro-skip:checked) {
+  display: none;
+}
+.jewel-intro:focus-within {
+  outline: 2px solid var(--champagne);
+  outline-offset: -6px;
+}
+
 @keyframes fill-line {
   from {
     transform: scaleX(0);
@@ -179,40 +255,6 @@
     transform: scaleX(0.91);
   }
 }
-@media (max-height: 410px) {
-  .jewel-orbit {
-    width: 34vh;
-  }
-  .intro-meter {
-    display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .jewel-intro {
-    animation-duration: 0.32s !important;
-  }
-  .jewel-glint,
-  .jewel-orbit::before {
-    display: none;
-  }
-}
-.intro-skip {
-  cursor: pointer;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  z-index: 1;
-}
-.jewel-intro:has(.intro-skip:checked) {
-  display: none;
-}
-.jewel-intro:focus-within {
-  outline: 2px solid var(--champagne);
-  outline-offset: -6px;
-}
-
 /* Entrances and controls */
 @media (prefers-reduced-motion: no-preference) {
   .campaign-lines > * {
@@ -224,10 +266,7 @@
   .campaign-lines .campaign-links {
     animation-delay: 0.2s;
   }
-  .jewel-intro:not(:has(:checked)) ~ main .campaign-lines > * {
-    animation-delay: 1.35s;
-  }
-  .jewel-intro ~ main .campaign-photo[data-active="true"] {
+  .campaign-photo[data-active="true"] {
     animation: unveil 2.8s cubic-bezier(0.24, 0.62, 0.3, 1) both;
   }
   [data-reveal] {

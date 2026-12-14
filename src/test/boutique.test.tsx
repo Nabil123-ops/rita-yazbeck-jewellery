@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Loader } from "@/components/site/Loader";
 import { Engraving } from "@/components/site/Engraving";
@@ -17,6 +17,36 @@ describe("Boutique intro", () => {
     render(<Loader />);
     fireEvent.click(screen.getByLabelText("Skip introduction"));
     expect(screen.queryByLabelText("Skip introduction")).toBeNull();
+  });
+
+  it("keeps the original logo and loading indicator for six seconds, with a timeout fallback", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<Loader />);
+      expect(container.querySelector(".jewel-intro")).toHaveStyle({ "--intro-time": "6000ms" });
+      expect(container.querySelector(".emblem-face img")).toHaveAttribute(
+        "src",
+        "/editorial/ry-emblem.webp",
+      );
+      expect(screen.getByAltText("Rita Yazbeck Jewellery")).toHaveAttribute(
+        "src",
+        "/editorial/ry-wordmark.webp",
+      );
+      act(() => vi.advanceTimersByTime(5900));
+      expect(screen.getByRole("status")).toHaveTextContent("Loading…");
+      act(() => vi.advanceTimersByTime(400));
+      expect(screen.queryByRole("status")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("restarts the spin when a visit is restored mid-animation", () => {
+    const { container } = render(<Loader />);
+    const intro = container.firstElementChild;
+    fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+    expect(container.firstElementChild).not.toBe(intro);
+    expect(screen.getByLabelText("Skip introduction")).toBeInTheDocument();
   });
 
   it("returns on a back-forward cache restore", () => {
