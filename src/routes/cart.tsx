@@ -67,7 +67,7 @@ function CartPage() {
               return (
                 <div key={slug} className="flex gap-4 py-5 border-b">
                   <Link to="/product/$slug" params={{ slug }} aria-label={piece.name}>
-                    <PieceImage piece={piece} className="w-24 h-32 text-center" />
+                    <PieceImage thumbnail piece={piece} className="w-24 h-32 text-center" />
                   </Link>
                   <div className="flex-1">
                     <Link
@@ -120,7 +120,7 @@ function CartPage() {
             <p className="text-sm mt-3 text-muted-foreground">{t("payment")}</p>
             {lines.every((l) => findProduct(l.slug)?.active) && (
               <Link to="/checkout" className="action w-full mt-6">
-                Checkout
+                {t("checkout")}
               </Link>
             )}
             <Link

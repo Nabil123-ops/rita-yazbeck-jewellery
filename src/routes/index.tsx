@@ -15,13 +15,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Discover fine gold and diamond jewellery for women, men, babies and brides. Cash on delivery.",
+          "Discover fine gold and diamond jewellery for women, men, babies and brides. Whish Money or cash on delivery in Lebanon. Contact us for worldwide orders.",
       },
       { property: "og:title", content: "Rita Yazbeck Jewellery — Fine Gold & Diamond Jewellery" },
       {
         property: "og:description",
         content:
-          "Discover fine gold and diamond jewellery for women, men, babies and brides. Cash on delivery.",
+          "Discover fine gold and diamond jewellery for women, men, babies and brides. Whish Money or cash on delivery in Lebanon. Contact us for worldwide orders.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -211,7 +211,7 @@ function Home() {
         <div className="wrap py-12 grid gap-8 md:grid-cols-3 md:divide-x text-center">
           {(
             [
-              [Truck, "cod", t("payment")],
+              [Truck, "delivery", t("payment")],
               [Gem, "goldLabel", "18K  ·  21K"],
               [Gift, "gift", t("giftText")],
             ] as const

@@ -20,6 +20,7 @@ import { useWishlist } from "@/lib/wishlist";
 import { useAuth } from "@/lib/auth";
 import { languages, useI18n, type Lang } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
+import { PieceImage } from "./PieceImage";
 import { Brand, WhatsAppIcon } from "./Brand";
 
 function Announcement() {
@@ -32,7 +33,7 @@ function Announcement() {
   });
   return data !== "" ? (
     <div className="announcement" dir="auto">
-      {data ?? t("cod")}
+      {data ?? t("delivery")}
     </div>
   ) : null;
 }
@@ -97,14 +98,7 @@ function SearchPanel({ close }: { close: () => void }) {
               params={{ slug: p.slug }}
               className="flex gap-4 items-center hover:text-beige-dark"
             >
-              <img
-                src={p.image_url}
-                alt=""
-                className="size-14 object-cover bg-ivory"
-                onError={(e) => {
-                  e.currentTarget.hidden = true;
-                }}
-              />
+              <PieceImage piece={p} thumbnail className="size-14 shrink-0" />
               <span className="font-display text-xl">{p.name}</span>
               <span className="ms-auto text-sm">{formatPrice(p.price)}</span>
             </Link>

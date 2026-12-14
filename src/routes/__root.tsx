@@ -91,12 +91,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Rita Yazbeck Jewellery — Fine Gold & Diamond Jewellery" },
       {
         name: "description",
-        content: "Fine gold and diamond jewellery by Rita Yazbeck. Cash on delivery.",
+        content:
+          "Fine gold and diamond jewellery by Rita Yazbeck. Whish Money or cash on delivery in Lebanon. Contact us for worldwide orders.",
       },
       { property: "og:title", content: "Rita Yazbeck Jewellery — Fine Gold & Diamond Jewellery" },
       {
         property: "og:description",
-        content: "Fine gold and diamond jewellery by Rita Yazbeck. Cash on delivery.",
+        content:
+          "Fine gold and diamond jewellery by Rita Yazbeck. Whish Money or cash on delivery in Lebanon. Contact us for worldwide orders.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

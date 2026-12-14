@@ -1,6 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { useState } from "react";
-import { categories, images } from "@/lib/catalog";
+import { categories } from "@/lib/catalog";
 import { useI18n } from "@/lib/i18n";
 import { phone, whatsapp } from "@/lib/jewellery";
 import { Brand, WhatsAppIcon } from "./Brand";
@@ -8,7 +7,6 @@ import { Brand, WhatsAppIcon } from "./Brand";
 export function Footer() {
   const { t, cat } = useI18n();
   const path = useLocation({ select: (l) => l.pathname });
-  const [missing, setMissing] = useState(false);
   return (
     <>
       {["/", "/shop", "/our-story", "/wishlist"].includes(path) && (
@@ -26,19 +24,7 @@ export function Footer() {
       <footer className="site-footer">
         <div className="wrap grid grid-cols-2 gap-x-5 gap-y-10 py-12 md:grid-cols-4 md:py-16">
           <div className="col-span-2 md:col-span-1">
-            {missing ? (
-              <Brand />
-            ) : (
-              <Link to="/">
-                <img
-                  src={images.logo}
-                  loading="lazy"
-                  alt="Rita Yazbeck Jewellery"
-                  className="w-44 mix-blend-multiply"
-                  onError={() => setMissing(true)}
-                />
-              </Link>
-            )}
+            <Brand />
           </div>
           <div className="grid content-start gap-3">
             <h2 className="eyebrow">{t("allJewellery")}</h2>
@@ -72,7 +58,7 @@ export function Footer() {
         </div>
         <div className="wrap border-t border-foreground/15 flex flex-wrap items-center gap-3 justify-between py-6 text-xs">
           <span dir="ltr">© {new Date().getFullYear()} Rita Yazbeck Jewellery</span>
-          <span>{t("cod")}</span>
+          <span>Whish Money · {t("cod")}</span>
         </div>
       </footer>
     </>
