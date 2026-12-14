@@ -2,7 +2,18 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Banknote, Check, Globe2, Mail, MapPin, Phone, Wallet } from "lucide-react";
+import {
+  ChevronDown,
+  Gift,
+  ArrowRight,
+  Banknote,
+  Check,
+  Globe2,
+  Mail,
+  MapPin,
+  Phone,
+  Wallet,
+} from "lucide-react";
 import { formatPrice, productsQuery } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
 import { useI18n } from "@/lib/i18n";
@@ -10,6 +21,7 @@ import { placeOrder, placeOrderSignedIn } from "@/lib/orders.functions";
 import { useAuth } from "@/lib/auth";
 import { contactSchema, orderSchema, worldwideEnquiry, type Payment } from "@/lib/checkout";
 import { whatsapp } from "@/lib/jewellery";
+import { OrderHelp } from "@/components/site/OrderHelp";
 import { PieceImage } from "@/components/site/PieceImage";
 import { WhatsAppIcon } from "@/components/site/Brand";
 
@@ -36,7 +48,10 @@ function Confirmation({ receipt }: { receipt: Receipt }) {
   const whish = receipt.payment === "whish_money";
   const draft = `Hello Rita Yazbeck Jewellery, please confirm the Whish Money transfer details for order ${receipt.id} (${formatPrice(receipt.total)}).`;
   return (
-    <section className="mx-auto max-w-xl px-6 py-20 text-center" role="status">
+    <section className="receipt mx-auto max-w-xl px-6 py-20 text-center animate-rise" role="status">
+      <div className="receipt-seal">
+        <Check />
+      </div>
       <p className="eyebrow text-beige-dark">{t("thankYou")}</p>
       <h1 className="text-5xl my-5">{whish ? t("pending") : t("received")}</h1>
       <div className="bg-ivory py-5 px-4">
@@ -101,6 +116,7 @@ function Checkout() {
   const cache = useQueryClient();
   const guest = useServerFn(placeOrder);
   const customer = useServerFn(placeOrderSignedIn);
+  const [showOrder, setShowOrder] = useState(false);
   const [name, setName] = useState("");
   const [kind, setKind] = useState<"email" | "phone">("phone");
   const [contact, setContact] = useState({ email: "", phone: "" });
@@ -123,7 +139,11 @@ function Checkout() {
   function moveToStep(edit: boolean) {
     setErr("");
     setEditing(edit);
-    requestAnimationFrame(() => top.current?.focus());
+    setShowOrder(false);
+    requestAnimationFrame(() => {
+      top.current?.focus({ preventScroll: true });
+      top.current?.scrollIntoView({ block: "start" });
+    });
   }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -200,11 +220,11 @@ function Checkout() {
     );
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10 lg:py-16">
-      <h1 className="section-title">{t("checkout")}</h1>
-      <div className="grid gap-10 lg:gap-16 md:grid-cols-[1.12fr_1fr] items-start">
-        <div ref={top} tabIndex={-1} className="checkout-flow">
-          <div className="checkout-step">
+    <div className="order-wrap">
+      <h1 className="order-title">{t("checkout")}</h1>
+      <div className="order-layout">
+        <div ref={top} tabIndex={-1} className="checkout-flow" data-editing={editing}>
+          <div className="checkout-step" aria-current={editing ? "step" : undefined}>
             <span>{editing ? "01" : <Check size={16} />}</span>
             <h2>{t("contactDetails")}</h2>
             {!editing && (
@@ -236,7 +256,11 @@ function Checkout() {
                       onChange={(e) => setName(e.target.value)}
                     />
                   </label>
-                  <div role="radiogroup" aria-label={t("contact")} className="choice-pair">
+                  <div
+                    role="radiogroup"
+                    aria-label={t("contact")}
+                    className="choice-pair contact-options"
+                  >
                     <Choice
                       name="contactKind"
                       value="phone"
@@ -265,6 +289,7 @@ function Checkout() {
                   <label>
                     {kind === "phone" ? t("telephone") : t("email")}
                     <input
+                      placeholder={kind === "phone" ? "+961 00 000 000" : "name@example.com"}
                       key={kind}
                       className="order-field"
                       dir="ltr"
@@ -284,7 +309,7 @@ function Checkout() {
                 </>
               ) : (
                 <>
-                  <div className="checkout-step border-t pt-6">
+                  <div className="checkout-step border-t pt-6" aria-current="step">
                     <span>02</span>
                     <h2>{t("delivery")}</h2>
                   </div>
@@ -439,32 +464,48 @@ function Checkout() {
             </div>
           )}
         </div>
-        <aside className="checkout-summary">
-          <div className="flex justify-between items-center gap-2">
-            <h2 className="text-3xl">{t("summary")}</h2>
-            <Link className="text-sm underline underline-offset-4" to="/cart">
-              {t("editBag")}
-            </Link>
-          </div>
-          {rows.map(({ piece, qty }) => (
-            <div key={piece.slug} className="flex gap-3 items-center border-b py-4">
-              <PieceImage piece={piece} thumbnail className="size-16 shrink-0" />
-              <div className="grow min-w-0">
-                <p className="font-display text-xl leading-tight">{piece.name}</p>
-                <p className="text-xs text-muted-foreground mt-1" dir="ltr">
-                  {qty} × {formatPrice(piece.price)}
-                </p>
-              </div>
-              <bdi dir="ltr" className="text-sm">
-                {formatPrice(piece.price * qty)}
-              </bdi>
+        <aside className="order-panel checkout-summary">
+          <button
+            className="order-toggle"
+            aria-expanded={showOrder}
+            aria-controls="order-items"
+            onClick={() => setShowOrder(!showOrder)}
+          >
+            <span>
+              {t("summary")} <ChevronDown size={16} />
+            </span>
+            <bdi dir="ltr">{formatPrice(total)}</bdi>
+          </button>
+          <div id="order-items" data-open={showOrder}>
+            <div className="order-cover">
+              <h2>{t("summary")}</h2>
+              <Link to="/cart">{t("editBag")}</Link>
             </div>
-          ))}
-          <div className="flex gap-3 items-center justify-between mt-6">
-            <h3 className="text-2xl">{t("itemTotal")}</h3>
-            <bdi dir="ltr" className="text-lg">
-              {formatPrice(total)}
-            </bdi>
+            <div className="order-inner">
+              <div className="order-items">
+                {rows.map(({ piece, qty }) => (
+                  <div key={piece.slug} className="order-item">
+                    <PieceImage piece={piece} thumbnail className="aspect-square" />
+                    <div>
+                      <h3>{piece.name}</h3>
+                      <p dir="ltr" className="text-xs text-muted-foreground mt-1">
+                        {qty} × {formatPrice(piece.price)}
+                      </p>
+                    </div>
+                    <bdi dir="ltr">{formatPrice(piece.price * qty)}</bdi>
+                  </div>
+                ))}
+              </div>
+              <div className="subtotal">
+                <h3>{t("itemTotal")}</h3>
+                <bdi dir="ltr">{formatPrice(total)}</bdi>
+              </div>
+              <div className="order-note flex gap-3 items-center">
+                <Gift className="shrink-0" size={19} />
+                {t("giftText")}
+              </div>
+            </div>
+            <OrderHelp />
           </div>
         </aside>
       </div>

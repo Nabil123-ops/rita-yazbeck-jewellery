@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { BagDrawer } from "@/components/site/Bag";
 import { CartProvider } from "@/lib/cart";
 import { AuthProvider } from "@/lib/auth";
 import { I18nProvider } from "@/lib/i18n";
@@ -153,6 +154,7 @@ function RootComponent() {
               <Outlet />
             </main>
             <Footer />
+            <BagDrawer />
             <Toaster />
           </CartProvider>
         </I18nProvider>

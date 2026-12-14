@@ -1,7 +1,8 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
+  ArrowLeft,
   ArrowRight,
   ChevronDown,
   Globe2,
@@ -227,6 +228,15 @@ function Badge({ n }: { n: number }) {
 }
 
 export function Header() {
+  const path = useLocation({ select: (location) => location.pathname });
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    if (path !== "/") return;
+    const update = () => setScrolled(window.scrollY > 50);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [path]);
   const { count } = useCart();
   const { slugs } = useWishlist();
   const { user, isAdmin } = useAuth();
@@ -245,10 +255,45 @@ export function Header() {
     return () => document.removeEventListener("keydown", dismiss);
   }, [mega]);
 
+  if (path === "/checkout" || path === "/cart") {
+    const checkout = path === "/checkout";
+    return (
+      <header className="order-header">
+        <div className="masthead-inner">
+          <Link
+            to={checkout ? "/cart" : "/shop"}
+            className="order-back"
+            aria-label={checkout ? t("bag") : t("continueShopping")}
+          >
+            <ArrowLeft className="rtl:rotate-180" size={20} />
+            <span>{checkout ? t("bag") : t("continueShopping")}</span>
+          </Link>
+          <Brand />
+          <div className="flex justify-end items-center gap-6">
+            <LangSelect />
+            <a
+              href={whatsapp()}
+              aria-label={t("chat")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:block"
+            >
+              <WhatsAppIcon />
+            </a>
+          </div>
+        </div>
+      </header>
+    );
+  }
   return (
     <>
       <Announcement />
-      <header className="masthead" onMouseLeave={hide}>
+      <header
+        className="masthead"
+        data-cover={path === "/"}
+        data-clear={path === "/" && !scrolled && !mega}
+        onMouseLeave={hide}
+      >
         <div className="masthead-inner" onMouseEnter={hide}>
           <div className="mast-actions">
             <button

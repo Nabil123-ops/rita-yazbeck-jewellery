@@ -1,12 +1,24 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { productsQuery } from "@/lib/catalog";
+import { productsQuery, formatPrice, type Product } from "@/lib/catalog";
 import { useI18n } from "@/lib/i18n";
 import { ProductCard } from "@/components/site/ProductCard";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Gem, Gift, Truck } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Gem,
+  Gift,
+  Truck,
+  Plus,
+  X,
+  ChevronDown,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Engraving } from "@/components/site/Engraving";
-import { pieceTypes } from "@/lib/jewellery";
+import * as Dialog from "@radix-ui/react-dialog";
+import { PieceImage } from "@/components/site/PieceImage";
+import { pieceTypes, matchesType } from "@/lib/jewellery";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -33,7 +45,7 @@ export const Route = createFileRoute("/")({
 const slides = [
   { image: "gold", tag: "edit", title: "gold", italic: "story", link: "explore", search: {} },
   {
-    image: "rings",
+    image: "bridal",
     tag: "bridal",
     title: "promise",
     italic: "forever",
@@ -50,15 +62,89 @@ const slides = [
   },
 ] as const;
 
-function Campaign() {
+function Look({ pieces }: { pieces: Product[] }) {
+  const { t } = useI18n();
+  if (!pieces.length) return null;
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger
+        className="look-trigger"
+        onTouchStart={(event) => event.stopPropagation()}
+        onTouchEnd={(event) => event.stopPropagation()}
+      >
+        <div className="look-stack" aria-hidden="true">
+          {pieces.slice(0, 3).map((piece) => (
+            <PieceImage key={piece.slug} piece={piece} thumbnail />
+          ))}
+        </div>
+        {t("look")}
+        <Plus size={18} />
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="quick-shade" />
+        <Dialog.Content className="shop-drawer" aria-describedby={undefined}>
+          <div className="drawer-heading">
+            <Dialog.Title>{t("inspired")}</Dialog.Title>
+            <Dialog.Close aria-label={t("close")}>
+              <X />
+            </Dialog.Close>
+          </div>
+          <div className="drawer-scroll">
+            {pieces.map((piece) => (
+              <Dialog.Close asChild key={piece.slug}>
+                <Link to="/product/$slug" params={{ slug: piece.slug }} className="look-piece">
+                  <PieceImage piece={piece} className="aspect-square" />
+                  <div>
+                    <h3>{piece.name}</h3>
+                    <p>{piece.material}</p>
+                    <bdi dir="ltr">{formatPrice(piece.price)}</bdi>
+                  </div>
+                  <ArrowRight size={18} className="rtl:rotate-180" />
+                </Link>
+              </Dialog.Close>
+            ))}
+          </div>
+          <div className="drawer-bottom">
+            <Dialog.Close asChild>
+              <Link to="/shop" className="action w-full">
+                {t("allJewellery")} <ArrowRight />
+              </Link>
+            </Dialog.Close>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function discoverCategories() {
+  const section = document.getElementById("categories");
+  section?.focus({ preventScroll: true });
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  section?.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth" });
+}
+
+function Campaign({ products }: { products: Product[] }) {
   const { t, lang } = useI18n();
   const [index, setIndex] = useState(0);
   const start = useRef({ x: 0, y: 0 });
   const move = (delta: number) => setIndex((i) => (i + delta + slides.length) % slides.length);
   const current = slides[index]!;
+  const active = products.filter((p) => p.active);
+  const inspired =
+    current.image === "gold"
+      ? (["earrings", "necklaces", "rings"] as const).flatMap((type) =>
+          active.filter((p) => matchesType(p, type)).slice(0, 1),
+        )
+      : active
+          .filter((p) =>
+            current.image === "bridal" ? p.category === "bridal" : matchesType(p, "earrings"),
+          )
+          .slice(0, 4);
   return (
     <section
       className="campaign"
+      data-image={current.image}
       aria-label={t("collections")}
       onTouchStart={(e) => {
         const touch = e.touches[0]!;
@@ -89,36 +175,47 @@ function Campaign() {
             <br />
             <em>{t(current.italic)}</em>
           </h1>
-          <Link to="/shop" search={current.search} className="action light">
-            {t(current.link)}
-            <ArrowRight />
-          </Link>
+          <div className="campaign-links">
+            <Link to="/shop" search={current.search} className="action light">
+              {t(current.link)}
+              <ArrowRight />
+            </Link>
+            <Link to="/shop" search={{ new: true }} className="text-link">
+              {t("newArrivals")}
+            </Link>
+          </div>
         </div>
       </div>
       <div className="campaign-controls">
-        <div dir="ltr" className="flex items-center gap-3">
-          <span>0{index + 1}</span>
-          <div className="flex">
-            {slides.map((s, i) => (
-              <button
-                key={s.image}
-                aria-label={t(s.tag)}
-                aria-pressed={i === index}
-                className="slide-stop"
-                onClick={() => setIndex(i)}
-              />
-            ))}
+        <div className="campaign-pager">
+          <div className="flex gap-2.5">
+            <button className="round" aria-label={t("previous")} onClick={() => move(-1)}>
+              <ArrowLeft />
+            </button>
+            <button className="round" aria-label={t("next")} onClick={() => move(1)}>
+              <ArrowRight />
+            </button>
           </div>
-          <span>0{slides.length}</span>
+          <div dir="ltr" className="flex items-center gap-3">
+            <span>0{index + 1}</span>
+            <div className="flex">
+              {slides.map((s, i) => (
+                <button
+                  key={s.image}
+                  aria-label={t(s.tag)}
+                  aria-pressed={i === index}
+                  className="slide-stop"
+                  onClick={() => setIndex(i)}
+                />
+              ))}
+            </div>
+            <span>0{slides.length}</span>
+          </div>
         </div>
-        <div className="flex gap-2.5">
-          <button className="round" aria-label={t("previous")} onClick={() => move(-1)}>
-            <ArrowLeft />
-          </button>
-          <button className="round" aria-label={t("next")} onClick={() => move(1)}>
-            <ArrowRight />
-          </button>
-        </div>
+        <button className="discover-link" onClick={discoverCategories}>
+          {t("discover")} <ChevronDown size={15} />
+        </button>
+        <Look pieces={inspired} />
       </div>
     </section>
   );
@@ -158,18 +255,23 @@ function Home() {
   const { t } = useI18n();
   return (
     <>
-      <Campaign />
-      <section className="wrap category-section" data-reveal="">
-        <h2 className="section-title">{t("shopBy")}</h2>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-7 lg:grid-cols-4 lg:gap-5">
+      <Campaign products={products} />
+      <section id="categories" tabIndex={-1} className="wrap category-section" data-reveal="">
+        <div className="collection-heading">
+          <h2>{t("shopBy")}</h2>
+          <Link to="/shop" className="text-link">
+            {t("viewAll")} <ArrowRight className="rtl:rotate-180" />
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-3 lg:grid-cols-4 lg:gap-5">
           {pieceTypes.map((type) => (
-            <Link key={type} to="/shop" search={{ type }} className="group">
+            <Link key={type} to="/shop" search={{ type }} className="group category-link">
               <div className="category-photo">
                 <img src={`/editorial/${type}.webp`} alt="" width="623" height="623" />
               </div>
               <h3 className="flex items-center justify-between text-2xl md:text-3xl mt-3">
                 {t(type)}
-                <ArrowUpRight size={19} className="text-beige-dark rtl:-scale-x-100" />
+                <ArrowUpRight size={19} className="rtl:-scale-x-100" />
               </h3>
             </Link>
           ))}
@@ -191,10 +293,10 @@ function Home() {
       </section>
       {arrivals.length > 0 && (
         <section className="wrap py-16 lg:py-24" data-reveal="">
-          <div className="flex items-center justify-between mb-8">
+          <div className="collection-heading">
             <h2 className="text-4xl md:text-5xl">{t("newArrivals")}</h2>
             <Link className="text-link" to="/shop" search={{ new: true }}>
-              {t("viewAll")}
+              {t("viewAll")} <ArrowRight className="rtl:rotate-180" />
             </Link>
           </div>
           <div

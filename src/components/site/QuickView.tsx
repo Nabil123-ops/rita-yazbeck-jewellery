@@ -1,7 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, Eye, ShoppingBag, X } from "lucide-react";
-import { toast } from "sonner";
 import { useCart } from "@/lib/cart";
 import { formatPrice, type Product } from "@/lib/catalog";
 import { useI18n } from "@/lib/i18n";
@@ -10,7 +9,6 @@ import { PieceImage } from "./PieceImage";
 export function QuickView({ piece }: { piece: Product }) {
   const { t } = useI18n();
   const { add } = useCart();
-  const navigate = useNavigate();
   return (
     <Dialog.Root>
       <Dialog.Trigger className="quick-trigger" aria-label={`${t("quickView")} · ${piece.name}`}>
@@ -32,16 +30,7 @@ export function QuickView({ piece }: { piece: Product }) {
               {piece.description}
             </Dialog.Description>
             <Dialog.Close asChild>
-              <button
-                type="button"
-                className="action w-full"
-                onClick={() => {
-                  add(piece.slug);
-                  toast.success(`${piece.name} · ${t("added")}`, {
-                    action: { label: t("bag"), onClick: () => navigate({ to: "/cart" }) },
-                  });
-                }}
-              >
+              <button type="button" className="action w-full" onClick={() => add(piece.slug)}>
                 <ShoppingBag />
                 {t("addToBag")}
               </button>

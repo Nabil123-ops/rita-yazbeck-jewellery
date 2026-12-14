@@ -1,6 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, Gift, Heart, Maximize2, Truck, X } from "lucide-react";
-import { toast } from "sonner";
+import { ShoppingBag, ArrowLeft, Gift, Heart, Maximize2, Truck, X } from "lucide-react";
 import { formatPrice, productsQuery } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
@@ -47,7 +46,7 @@ function ProductPage() {
     .slice(0, 4);
   const message = `${t("greeting")} ${p.name} (${p.material}).`;
   return (
-    <div className="wrap pt-6 pb-16">
+    <div className="wrap product-view pt-6 pb-16">
       <Link
         to="/shop"
         className="inline-flex items-center gap-2 eyebrow text-muted-foreground mb-6"
@@ -83,19 +82,14 @@ function ProductPage() {
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
-        <div className="md:max-w-lg">
+        <div className="product-copy md:max-w-lg animate-rise">
           <p className="eyebrow text-beige-dark">{p.material}</p>
           <h1 className="text-[clamp(2.6rem,4.5vw,4.5rem)] leading-[1.04] mt-4">{p.name}</h1>
           <p className="text-xl mt-5">{formatPrice(p.price)}</p>
           <p className="mt-6 pt-6 border-t text-muted-foreground leading-7">{p.description}</p>
           <div className="flex gap-3 mt-8">
-            <button
-              onClick={() => {
-                add(p.slug);
-                toast.success(`${p.name} · ${t("added")}`);
-              }}
-              className="action flex-1"
-            >
+            <button onClick={() => add(p.slug)} className="action flex-1">
+              <ShoppingBag />
               {t("addToBag")}
             </button>
             <button

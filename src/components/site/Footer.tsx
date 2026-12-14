@@ -13,6 +13,7 @@ export function Footer() {
         <a
           href={whatsapp()}
           className="chat-button"
+          data-page={path}
           title={t("chat")}
           aria-label={t("chat")}
           target="_blank"
