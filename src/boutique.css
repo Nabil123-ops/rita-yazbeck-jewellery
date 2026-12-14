@@ -67,7 +67,12 @@
 }
 .jewel-orbit::after {
   inset: 4%;
-  border: 1px solid oklch(0.79 0.092 76/0.17);
+  border: 1px solid oklch(0.79 0.092 76/0.42);
+  box-shadow:
+    0 0 12px oklch(0.8 0.14 80 / 0.55),
+    0 0 46px oklch(0.82 0.14 79 / 0.46),
+    inset 0 0 32px oklch(0.825 0.14 83 / 0.52);
+  opacity: 0.68;
 }
 @keyframes orbit {
   to {
@@ -90,12 +95,44 @@
 .emblem-face + .emblem-face {
   transform: rotateY(180deg) translateZ(0.5px);
 }
+/* The source has a white background. Multiply the soft reflection into
+   the gold so the light follows the ring and initials, not the image box. */
+.emblem-face::before {
+  z-index: -1;
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/editorial/ry-emblem.webp") center / contain no-repeat;
+  filter: blur(6px) saturate(1.6);
+  opacity: 0.72;
+}
+.emblem-face img {
+  mix-blend-mode: multiply;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .jewel-orbit::after {
+    animation: gold-pulse calc(var(--spin-time) / 2) ease-in-out 2 both;
+  }
+}
+@keyframes gold-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  25%,
+  75% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
 .emblem-face::after {
   position: absolute;
   content: "";
-  top: 1%;
-  left: 64%;
-  width: 15%;
+  top: -3%;
+  left: 60%;
+  width: 23%;
   aspect-ratio: 1;
   background: oklch(1 0 0);
   clip-path: polygon(50% 0, 56% 42%, 100% 50%, 56% 57%, 50% 100%, 44% 57%, 0 50%, 44% 42%);
@@ -113,15 +150,21 @@
   0%,
   6%,
   15%,
+  20%,
+  30%,
   45%,
   56%,
+  70%,
+  80%,
   90%,
   100% {
     scale: 0;
     opacity: 0;
   }
   10%,
+  25%,
   50%,
+  75%,
   95% {
     scale: 1;
     opacity: 1;
