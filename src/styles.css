@@ -5,7 +5,12 @@
  *   build resolves @import from the filesystem. Load those with a <link> in the head() of
  *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
  */
-@import "tailwindcss" source(none);
+/* Keep the cascade in source order. Safari before 15.4 discards entire @layer
+   blocks, including the reset, layout utilities and purchase button colours. */
+@import "tailwindcss/theme.css";
+@import "tailwindcss/preflight.css";
+@import "./base.css";
+@import "tailwindcss/utilities.css" source(none);
 @source "../src";
 @import "tw-animate-css";
 @import "./boutique.css";
@@ -154,25 +159,6 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
-@layer base {
-  * {
-    border-color: var(--color-border);
-  }
-
-  body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
-  }
-  h1,
-  h2,
-  h3,
-  h4 {
-    font-family: var(--font-display);
-    font-weight: 400;
-  }
-}
-
 @utility eyebrow {
   font-size: 0.7rem;
   letter-spacing: 0.19em;
@@ -204,44 +190,6 @@
   }
 }
 
-@layer base {
-  :root {
-    --espresso: oklch(0.247 0.022 53);
-    --champagne: oklch(0.82 0.071 79);
-  }
-  body {
-    -webkit-font-smoothing: antialiased;
-  }
-  main {
-    min-height: 48svh;
-  }
-  button:enabled,
-  select {
-    cursor: pointer;
-  }
-  :focus-visible,
-  label:has(select:focus-visible) {
-    outline: 2px solid currentColor;
-    outline-offset: 4px;
-  }
-  .lucide {
-    stroke-width: 1.4;
-  }
-  :lang(ar) {
-    letter-spacing: normal !important;
-  }
-  html[lang="ar"] :is(h1, h2, h3) {
-    line-height: 1.35;
-  }
-  html[lang="ar"] em {
-    font-style: normal;
-  }
-  ::selection {
-    background: var(--beige);
-    color: var(--foreground);
-  }
-}
-
 .wrap {
   width: min(89%, 1440px);
   margin-inline: auto;
@@ -269,7 +217,7 @@
 .action {
   padding: 1rem 1.8rem;
   min-height: 52px;
-  background: var(--espresso);
+  background: var(--espresso, #291e17);
   color: white;
 }
 .action.light {
@@ -374,6 +322,12 @@ body {
 }
 .brand img {
   object-fit: contain;
+  width: 50px;
+  height: 50px;
+  padding: 5px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0 1px var(--champagne);
 }
 .brand small {
   display: flex;
@@ -391,9 +345,11 @@ body {
   width: 1.85rem;
   background: var(--champagne);
 }
-.masthead .brand img,
-.order-header .brand img {
-  display: none;
+@media (max-width: 48rem) {
+  .masthead .brand img,
+  .order-header .brand img {
+    display: none;
+  }
 }
 .masthead .brand,
 .order-header .brand {
@@ -494,6 +450,8 @@ body {
   }
   .brand img {
     width: 1.55em;
+    height: 1.55em;
+    padding: 0.15em;
   }
   .brand small {
     font-size: 0.42rem;
@@ -513,7 +471,7 @@ body {
 }
 .campaign {
   --inset: max(7.6vw, (100vw - 1440px) / 2);
-  height: clamp(650px, min(86svh, 56vw), 990px);
+  height: clamp(650px, min(calc(86 * var(--svh)), 56vw), 990px);
   padding-top: calc(var(--mast-height) - 1.5rem);
   isolation: isolate;
   position: relative;
@@ -582,7 +540,7 @@ body {
   background: var(--champagne);
 }
 .campaign h1 {
-  font-size: clamp(5rem, min(8.4vw, 13.25svh), 9.3rem);
+  font-size: clamp(5rem, min(8.4vw, calc(13.25 * var(--svh))), 9.3rem);
   letter-spacing: -0.036em;
   line-height: 0.89;
   margin: 1.7rem 0 2.7rem;
@@ -622,7 +580,7 @@ body {
   gap: 2rem;
 }
 .campaign:not([data-image="gold"]) h1 {
-  font-size: clamp(4rem, min(6.8vw, 12svh), 8rem);
+  font-size: clamp(4rem, min(6.8vw, calc(12 * var(--svh))), 8rem);
 }
 .campaign-tag {
   color: oklch(0.922 0.042 80);
@@ -777,9 +735,6 @@ body {
 .site-footer .brand {
   color: var(--ivory);
 }
-.site-footer .brand img {
-  display: none;
-}
 .site-footer > div:last-child {
   border-color: oklch(1 0 0/0.19);
   color: var(--beige);
@@ -792,7 +747,7 @@ body {
 @media (max-width: 63.99rem) {
   .campaign {
     --inset: 5%;
-    height: clamp(575px, 72svh, 710px);
+    height: clamp(575px, calc(72 * var(--svh)), 710px);
   }
   .campaign-photo {
     object-position: 62% center;
@@ -811,7 +766,7 @@ body {
 @media (max-width: 47.99rem) {
   .campaign {
     --inset: 6%;
-    height: clamp(595px, 83svh, 795px);
+    height: clamp(595px, calc(83 * var(--svh)), 795px);
     align-items: end;
   }
   .campaign-photo {

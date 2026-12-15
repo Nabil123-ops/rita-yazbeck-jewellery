@@ -10,6 +10,15 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  // Compile responsive queries and modern colours for older Safari as well.
+  vite: {
+    css: {
+      lightningcss: {
+        targets: { safari: 15 << 16, ios_saf: 15 << 16, chrome: 90 << 16, firefox: 90 << 16 },
+      },
+    },
+    build: { cssTarget: ["safari15", "ios15", "chrome90", "firefox90"] },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

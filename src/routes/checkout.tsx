@@ -94,7 +94,7 @@ function Choice({
   children: ReactNode;
 }) {
   return (
-    <label className="checkout-choice">
+    <label className="checkout-choice" data-checked={checked}>
       <input
         type="radio"
         required

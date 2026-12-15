@@ -59,7 +59,7 @@ function ProductPage() {
             <PieceImage
               piece={p}
               eager
-              className="aspect-square md:aspect-[4/5] max-h-[78svh] w-full"
+              className="aspect-square md:aspect-[4/5] max-h-[calc(78*var(--svh))] w-full"
             />
             <span className="absolute bottom-4 end-4 bg-background rounded-full grid place-items-center size-11">
               <Maximize2 size={18} />
@@ -69,7 +69,7 @@ function ProductPage() {
             <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/80" />
             <Dialog.Content
               aria-describedby={undefined}
-              className="fixed z-50 inset-4 m-auto max-w-5xl max-h-[90dvh] bg-ivory"
+              className="fixed z-50 inset-4 m-auto max-w-5xl max-h-[calc(90*var(--dvh))] bg-ivory"
             >
               <Dialog.Title className="sr-only">{p.name}</Dialog.Title>
               <PieceImage piece={p} eager className="w-full h-full full-photo" />

@@ -410,7 +410,7 @@ export function Header() {
               }
             }}
             aria-describedby={undefined}
-            className={`fixed top-0 z-50 overflow-y-auto bg-background animate-rise ${panel === "menu" ? "start-0 w-[88%] max-w-sm h-dvh" : "inset-x-0 max-h-[90dvh]"}`}
+            className={`fixed top-0 z-50 overflow-y-auto bg-background animate-rise ${panel === "menu" ? "start-0 w-[88%] max-w-sm h-[calc(100*var(--dvh))]" : "inset-x-0 max-h-[calc(90*var(--dvh))]"}`}
           >
             <Dialog.Title className="sr-only">{t(panel ?? "menu")}</Dialog.Title>
             <Dialog.Close aria-label={t("close")} className="absolute end-3 top-3 p-3">
