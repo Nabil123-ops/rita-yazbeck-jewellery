@@ -14,6 +14,9 @@ import {
 } from "@/lib/storage.server";
 import { extension, imageLimit } from "@/lib/media.server";
 import schema from "../../cloudflare/schema.sql?raw";
+import { importHistory, importRole } from "@/lib/migrate.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import { orderSchema } from "@/lib/checkout";
 
 function fixture() {
@@ -120,6 +123,35 @@ describe("Cloudflare shop", () => {
     await expect(store(false, env)).rejects.toThrow("not been verified");
     sql.prepare("UPDATE ry_import SET source=?").run(sourceProject());
     expect(await store(true, env)).toBe(db);
+  });
+  it("only imports the signed-in customer's own records and never promotes new signups", async () => {
+    const { db, sql } = fixture();
+    sql.exec("INSERT INTO ry_backfill(scope,done) VALUES('cutover',1)");
+    const env = {
+      RY_STORE: "progressive",
+      RY_DB: db,
+      RY_IMAGES: { get: async () => null, put: async () => null },
+    };
+    const roles = [
+      { user_id: "customer", id: "r1", role: "admin" },
+      { user_id: "customer", id: "r2", role: "user" },
+      { user_id: "other", id: "r3", role: "admin" },
+    ];
+    const account = {
+      userId: "customer",
+      joined: "2099-01-01T00:00:00Z",
+      supabase: {
+        from: () => ({ select: () => ({ eq: () => ({ data: roles, error: null }) }) }),
+      } as unknown as SupabaseClient<Database>,
+    };
+    await importRole(db, account);
+    expect(await adminRole(db, "customer")).toBe(false);
+    expect(await adminRole(db, "other")).toBe(false);
+    expect(sql.prepare("SELECT role FROM user_roles WHERE user_id='customer'").get()).toMatchObject(
+      { role: "user" },
+    );
+    await expect(importHistory(env, account, "orders")).rejects.toThrow("Owner access");
+    await expect(importHistory(env, account, "products")).rejects.toThrow("Owner access");
   });
   it("rejects disguised HTML and oversized files", () => {
     expect(() =>

@@ -23,3 +23,13 @@ The Worker reads and writes Lovable Cloud until explicitly switched. Supabase Au
 If the browser closes while the source stays frozen, resume in Storage. Conflicting rows stop the import. Before any D1 writes, return to `lovable` to restore checkout if necessary. If the source changes after an interruption or rollback, start with a fresh empty D1 database. A verified marker represents a single transfer and does not track later edits.
 
 After D1 accepts new writes, freeze writes and reconcile all changes before switching back. There is no continuous replication. Preserve both copies and the bucket until reconciliation is complete.
+
+## Alternative for a Worker without a service key
+
+Use `RY_STORE=progressive` on an empty dedicated D1 database with the two production bindings. This is a separate migration path. Do not mix it with the full import above.
+
+- Load the storefront several times. Each settings request copies or verifies a bounded page of the public catalogue. Reads continue from the source and writes wait until `ry_import.state` becomes `public-ready`. Confirm the counts and inspect photos. Leave the Worker in progressive mode after activation.
+- The shop now stores all new orders and catalogue edits in D1 and uploaded images in R2. Do not edit the legacy source after this point. Keep Supabase Auth and the original tables available for returning users.
+- Existing owner access transfers at sign-in. The original database automatically grants an admin role to its first registration. The Worker ignores that grant for accounts created after setup. If there was no existing owner, a trusted database administrator must verify the intended owner's identity and assign their authenticated user ID the admin role in D1. Manage future role changes in D1.
+- Opening Admin → Orders copies all historic orders including guest orders. Opening Admin → Products copies hidden products. Individual accounts transfer their own order history and wishlists when accessed. A favourite must still reference an available database row. The original copy is retained.
+- Check `SELECT scope,position,done FROM ry_backfill WHERE scope IN ('orders','products')` in the D1 console. Missing rows are pending. A value of 1 in the done column means the authorized query ran to completion. Compare totals with the original dashboard. Original IDs are preserved and retries skip existing records, including updated orders. The public marker alone does not establish a complete private transfer.

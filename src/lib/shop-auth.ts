@@ -19,5 +19,5 @@ export const requireShopAuth = createMiddleware({ type: "function" }).server(asy
   });
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data.user?.id) throw new Error("Please sign in again.");
-  return next({ context: { supabase, userId: data.user.id } });
+  return next({ context: { supabase, userId: data.user.id, joined: data.user.created_at } });
 });

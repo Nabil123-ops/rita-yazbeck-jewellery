@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
   adminProducts,
+  loadHistory,
   adminOrders,
   editShop,
   uploadImage,
@@ -104,7 +105,10 @@ function Orders() {
   const orders = useInfiniteQuery({
     queryKey: ["admin-orders", user?.id],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => adminOrders({ data: pageParam }),
+    queryFn: async ({ pageParam }) => {
+      if (!pageParam) await loadHistory("orders");
+      return adminOrders({ data: pageParam });
+    },
     getNextPageParam: (page, _, offset) => (page.length === 50 ? offset + 50 : undefined),
   });
   const data = orders.data?.pages.flat() ?? [];
@@ -208,7 +212,13 @@ function Products() {
     isPending,
     isError,
     refetch,
-  } = useQuery({ queryKey: ["admin-products", user?.id], queryFn: () => adminProducts() });
+  } = useQuery({
+    queryKey: ["admin-products", user?.id],
+    queryFn: async () => {
+      await loadHistory("products");
+      return adminProducts();
+    },
+  });
   const [edit, setEdit] = useState<Product | null>(null);
   const [isNewItem, setIsNewItem] = useState(false);
   const cat = categories.find((c) => c.id === edit?.category);
@@ -636,6 +646,12 @@ function Storage() {
           ? "D1 and R2 bindings detected."
           : "Waiting for Worker bindings RY_DB and RY_IMAGES."}
       </p>
+      {data.progressive && (
+        <p>
+          New orders and uploads use Cloudflare. Open Orders and Products to import earlier orders
+          and hidden pieces. Private wishlists transfer when their owners return.
+        </p>
+      )}
       {data.mode !== "d1" && !data.sourceConfigured && (
         <p>
           Configure the source project URL and service role secret on the Worker before starting a

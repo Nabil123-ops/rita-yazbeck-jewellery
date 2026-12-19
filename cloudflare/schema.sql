@@ -29,3 +29,9 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE INDEX IF NOT EXISTS orders_date ON orders(created_at DESC,id DESC);
 CREATE INDEX IF NOT EXISTS orders_by_customer ON orders(user_id,created_at DESC,id DESC);
 CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+-- One cursor per authorized import. Completed scopes are never replayed.
+CREATE TABLE IF NOT EXISTS ry_backfill (
+ scope TEXT PRIMARY KEY, position INTEGER NOT NULL DEFAULT 0,
+ done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0,1)),
+ started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

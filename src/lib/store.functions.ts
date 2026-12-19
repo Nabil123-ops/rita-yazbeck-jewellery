@@ -5,9 +5,13 @@ import type { Database } from "@/integrations/supabase/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DB } from "./storage.server";
 
-type UserContext = { supabase: SupabaseClient<Database>; userId: string };
+type UserContext = { supabase: SupabaseClient<Database>; userId: string; joined: string };
 async function hasAdminRole(context: UserContext, db: DB | null) {
-  if (db) return (await import("./storage.server")).adminRole(db, context.userId);
+  if (db) {
+    const { mode, adminRole } = await import("./storage.server");
+    if (mode() === "progressive") await (await import("./migrate.server")).importRole(db, context);
+    return adminRole(db, context.userId);
+  }
   const { data, error } = await context.supabase
     .from("user_roles")
     .select("role")
@@ -16,6 +20,25 @@ async function hasAdminRole(context: UserContext, db: DB | null) {
   if (error) throw new Error("Could not verify account permissions.");
   return !!data.length;
 }
+const backfill = createServerFn({ method: "POST" })
+  .middleware([requireShopAuth])
+  .validator((v: unknown) => z.enum(["orders", "products", "personal", "wishlists"]).parse(v))
+  .handler(async ({ context, data }) => {
+    const { mode, store, bindings } = await import("./storage.server");
+    if (mode() !== "progressive") return true;
+    const db = await store();
+    if (!db) return true;
+    if ((data === "orders" || data === "products") && !(await hasAdminRole(context, db)))
+      throw new Error("Owner access required.");
+    return (await import("./migrate.server")).importHistory(bindings(), context, data);
+  });
+
+export async function loadHistory(data: import("./migrate.server").HistoryPart) {
+  while (!(await backfill({ data }))) {
+    // Fetch the next authenticated page in a separate Worker request.
+  }
+}
+
 const owner = createMiddleware({ type: "function" })
   .middleware([requireShopAuth])
   .server(async ({ next, context }) => {
@@ -46,8 +69,8 @@ export const catalogProducts = createServerFn({ method: "GET" }).handler(async (
   return data.filter((p) => p.active).map((p) => ({ ...p, price: Number(p.price) }));
 });
 export const shopInfo = createServerFn({ method: "GET" }).handler(async () => {
-  const { store, readCategories } = await import("./storage.server");
-  const db = await store();
+  const { store, readCategories, bindings } = await import("./storage.server");
+  const db = await store(false, bindings(), true);
   if (db) {
     const [categories, bar] = await Promise.all([
       readCategories(db),
@@ -218,7 +241,8 @@ export const editShop = createServerFn({ method: "POST" })
   .validator((input: unknown) => mutation.parse(input))
   .handler(async ({ data, context }) => {
     const { mode, requireChange, writeProduct } = await import("./storage.server");
-    if (mode() === "migrate") throw new Error("Changes paused during import.");
+    if (mode() === "migrate" || (mode() === "progressive" && !context.db))
+      throw new Error("Changes paused during import.");
     const { db, supabase } = context;
     if (db) {
       switch (data.action) {
@@ -294,7 +318,8 @@ export const storageStatus = createServerFn({ method: "POST" })
     const { mode, bindings } = await import("./storage.server");
     const env = bindings();
     return {
-      mode: mode(env),
+      mode: mode(env) === "progressive" ? "d1" : mode(env),
+      progressive: mode(env) === "progressive",
       sourceConfigured: !!(process.env["SUPABASE_SERVICE_ROLE_KEY"] && process.env["SUPABASE_URL"]),
       bound: !!(env.RY_DB && env.RY_IMAGES),
     };

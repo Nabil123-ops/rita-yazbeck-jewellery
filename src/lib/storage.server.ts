@@ -37,7 +37,7 @@ export function bindings(request = getRequest()): Bindings {
 }
 export function mode(env = bindings()) {
   const value = env.RY_STORE ?? process.env["RY_STORE"] ?? "lovable";
-  if (value !== "lovable" && value !== "migrate" && value !== "d1")
+  if (value !== "lovable" && value !== "migrate" && value !== "d1" && value !== "progressive")
     throw new Error("Invalid store configuration");
   return value;
 }
@@ -51,7 +51,7 @@ export function sourceProject() {
   if (!project) throw new Error("Missing source project.");
   return project;
 }
-export async function store(write = false, env = bindings()) {
+export async function store(write = false, env = bindings(), prepareCatalogue = false) {
   const selected = mode(env);
   if (selected === "lovable") return null;
   if (selected === "migrate") {
@@ -59,6 +59,12 @@ export async function store(write = false, env = bindings()) {
     return null;
   }
   const { db } = requireBindings(env);
+  if (selected === "progressive") {
+    const { publicReady } = await import("./migrate.server");
+    if (await publicReady(env, prepareCatalogue)) return db;
+    if (write) throw new Error("The catalogue is being prepared. Please retry shortly.");
+    return null;
+  }
   const ready = await db
     .prepare("SELECT state,source FROM ry_import WHERE id=1")
     .first<{ state: string; source: string }>();

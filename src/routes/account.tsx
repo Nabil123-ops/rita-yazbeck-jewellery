@@ -1,4 +1,4 @@
-import { accountOrders } from "@/lib/store.functions";
+import { accountOrders, loadHistory } from "@/lib/store.functions";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,7 +31,10 @@ function Account() {
     queryKey: ["my-orders", user?.id],
     enabled: !!user,
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => accountOrders({ data: pageParam }),
+    queryFn: async ({ pageParam }) => {
+      if (!pageParam) await loadHistory("personal");
+      return accountOrders({ data: pageParam });
+    },
     getNextPageParam: (page, _, offset) => (page.length === 50 ? offset + 50 : undefined),
   });
   const history = orders.data?.pages.flat() ?? [];
