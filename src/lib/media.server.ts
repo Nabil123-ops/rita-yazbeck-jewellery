@@ -30,15 +30,42 @@ export async function serveImage(request: Request) {
   const match = path.match(/^\/media\/shop\/(?:preview-)?[a-f0-9]{64}\.(jpg|png|webp)$/);
   if (!match || !["GET", "HEAD"].includes(request.method))
     return new Response(null, { status: 404 });
-  const { images } = requireBindings(bindings(request));
-  const object = await images.get(path.slice(7));
-  if (!object) return new Response(null, { status: 404 });
-  return new Response(request.method === "HEAD" ? null : object.body, {
-    headers: {
-      "Content-Type": mime[match[1] as keyof typeof mime],
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "public, max-age=31536000, immutable",
-      "Content-Security-Policy": "default-src 'none'; sandbox",
-    },
-  });
+  // The public key is content addressed. Never forward user headers or query parameters.
+  const url = new URL(request.url);
+  const key = new Request(url.origin + path);
+  const edge = (globalThis.caches as (CacheStorage & { default?: Cache }) | undefined)?.default;
+  let response = await edge?.match(key).catch(() => undefined);
+  const hit = !!response;
+  if (!response) {
+    const { images } = requireBindings(bindings(request));
+    const object = await images.get(path.slice(7));
+    if (!object)
+      return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    response = new Response(object.body, {
+      headers: {
+        "Content-Type": mime[match[1] as keyof typeof mime],
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "public, max-age=31536000, immutable",
+        ETag: '"' + path.split("/").pop() + '"',
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+      },
+    });
+    if (edge) {
+      const write = edge.put(key, response.clone()).catch(() => undefined);
+      const req = request as Request & { waitUntil?: (work: Promise<unknown>) => void };
+      if (req.waitUntil) req.waitUntil(write);
+      else await write;
+    }
+  }
+  const headers = new Headers(response.headers);
+  headers.set("X-RY-Cache", hit ? "HIT" : "MISS");
+  const condition = request.headers.get("If-None-Match");
+  const fresh = condition
+    ?.split(",")
+    .some((v) => v.trim() === "*" || v.trim().replace(/^W\//, "") === headers.get("ETag"));
+  if (fresh || request.method === "HEAD") {
+    void response.body?.cancel().catch(() => undefined);
+    return new Response(null, { status: fresh ? 304 : 200, headers });
+  }
+  return new Response(response.body, { headers });
 }

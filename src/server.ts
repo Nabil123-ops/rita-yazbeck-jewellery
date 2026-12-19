@@ -56,7 +56,21 @@ export default {
       }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const result = await normalizeCatastrophicSsrResponse(response);
+      const path = new URL(request.url).pathname;
+      if (
+        request.method !== "GET" ||
+        /^\/(admin|auth|account|checkout|wishlist|_serverFn)(\/|$)/.test(path)
+      ) {
+        const headers = new Headers(result.headers);
+        headers.set("Cache-Control", "private, no-store");
+        return new Response(result.body, {
+          status: result.status,
+          statusText: result.statusText,
+          headers,
+        });
+      }
+      return result;
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

@@ -91,6 +91,19 @@ describe("Cloudflare shop", () => {
     expect(await readOrders(db, "someone-else", 0)).toEqual([]);
     expect(await readOrders(db, null, 0)).toHaveLength(2);
   });
+  it("coalesces concurrent checkout retries but allows a fresh purchase", async () => {
+    const { db } = fixture();
+    await writeProduct(db, product, true);
+    const checkout = { ...input, requestId: crypto.randomUUID() };
+    const [a, b] = await Promise.all([
+      checkoutD1(db, checkout, null),
+      checkoutD1(db, checkout, null),
+    ]);
+    expect(a).toEqual(b);
+    expect(await readOrders(db, null, 0)).toHaveLength(1);
+    const again = await checkoutD1(db, { ...checkout, requestId: crypto.randomUUID() }, null);
+    expect(again.id).not.toBe(a.id);
+  });
   it("never publishes or sells hidden products", async () => {
     const { db } = fixture();
     await writeProduct(db, { ...product, active: false }, true);

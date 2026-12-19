@@ -128,6 +128,7 @@ function Checkout() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [receipt, setReceipt] = useState<Receipt>();
+  const requestId = useRef<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const details = { name: name.trim(), contact: { kind, value: contact[kind].trim() } };
   const rows = lines.flatMap((line) => {
@@ -180,7 +181,9 @@ function Checkout() {
     setBusy(true);
     try {
       const send = user ? customer : guest;
-      const saved = await send({ data: order.data });
+      requestId.current ??= crypto.randomUUID();
+      const saved = await send({ data: { ...order.data, requestId: requestId.current } });
+      requestId.current = null;
       setReceipt(saved);
       clear();
       void cache.invalidateQueries({ queryKey: ["my-orders"] });
@@ -442,7 +445,7 @@ function Checkout() {
                           onChange={(e) => setAddress({ ...address, notes: e.target.value })}
                         />
                       </label>
-                      <button type="submit" className="action disabled:opacity-50">
+                      <button type="submit" disabled={busy} className="action disabled:opacity-50">
                         {busy ? t("busy") : t("orderButton")} ·{" "}
                         <bdi dir="ltr">{formatPrice(total)}</bdi>
                       </button>

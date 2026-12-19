@@ -18,6 +18,7 @@ export const contactSchema = z.object({
 });
 
 export const orderSchema = contactSchema.extend({
+  requestId: z.string().uuid().optional(),
   destination: z.literal("lebanon"),
   payment: z.enum(["cash_on_delivery", "whish_money"]),
   city: z.string().trim().min(2).max(80),

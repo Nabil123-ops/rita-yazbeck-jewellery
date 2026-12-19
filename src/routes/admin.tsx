@@ -1,8 +1,10 @@
+import { StudioLogin } from "@/components/site/StudioLogin";
+import { studioState, signOutStudio } from "@/lib/studio.functions";
 import type { ShopChange } from "@/lib/store.functions";
 import { photoChoices } from "@/lib/product-images";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { createContext, useContext, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
   adminProducts,
@@ -44,12 +46,13 @@ export const Route = createFileRoute("/admin")({
 const field =
   "w-full border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:border-foreground";
 const tabs = ["orders", "products", "categories", "settings", "storage"] as const;
+const StudioContext = createContext({ id: "", direct: false });
 function useStorage() {
-  const { user, isAdmin } = useAuth();
+  const { id } = useContext(StudioContext);
   return useQuery({
-    queryKey: ["storage", user?.id],
+    queryKey: ["storage", id],
     queryFn: () => storageStatus(),
-    enabled: !!user && isAdmin,
+    enabled: !!id,
   });
 }
 async function change(data: ShopChange) {
@@ -65,8 +68,43 @@ async function change(data: ShopChange) {
 function Admin() {
   const { user, isAdmin, ready } = useAuth();
   const [tab, setTab] = useState<(typeof tabs)[number]>("orders");
-  if (!ready) return <div className="py-24 text-center text-muted-foreground">Loading…</div>;
-  if (!user || !isAdmin)
+  const qc = useQueryClient();
+  const session = useQuery({
+    queryKey: ["studio-session"],
+    queryFn: () => studioState(),
+    retry: 1,
+    refetchInterval: 60000,
+  });
+  const direct = !!session.data?.active;
+  async function logout() {
+    try {
+      await signOutStudio();
+      forgetDraft("local:owner");
+      qc.clear();
+      window.location.replace("/admin");
+    } catch {
+      toast.error("Could not sign out. Please retry.");
+    }
+  }
+  if (!ready || session.isPending)
+    return <div className="py-24 text-center text-muted-foreground">Loading…</div>;
+  if (!direct && !isAdmin && session.data?.salt)
+    return (
+      <StudioLogin
+        salt={session.data.salt}
+        onSuccess={async () => {
+          const result = await session.refetch();
+          if (!result.data?.active) throw new Error("Session not established.");
+        }}
+      />
+    );
+  if (!direct && !isAdmin && session.isError)
+    return (
+      <button className="action m-12" onClick={() => session.refetch()}>
+        Retry studio connection
+      </button>
+    );
+  if (!direct && (!user || !isAdmin))
     return (
       <div className="py-24 text-center">
         <p className="text-muted-foreground">This area is for the shop owner only.</p>
@@ -76,37 +114,44 @@ function Admin() {
       </div>
     );
   return (
-    <div className="mx-auto max-w-7xl px-6 py-14">
-      <p className="eyebrow text-beige-dark">Rita Yazbeck</p>
-      <h1 className="text-5xl mt-2">Admin Dashboard</h1>
-      <div className="flex flex-wrap gap-x-7 gap-y-4 mt-8 mb-10 eyebrow border-b border-border">
-        {tabs.map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`pb-3 -mb-px border-b ${tab === t ? "border-foreground" : "border-transparent text-muted-foreground"}`}
-          >
-            {t === "settings" ? "Announcement" : t}
+    <StudioContext.Provider value={{ id: direct ? "local:owner" : user!.id, direct }}>
+      <div className="mx-auto max-w-7xl px-6 py-14">
+        {direct && (
+          <button onClick={logout} className="float-right text-link">
+            Sign out
           </button>
-        ))}
+        )}
+        <p className="eyebrow text-beige-dark">Rita Yazbeck</p>
+        <h1 className="text-5xl mt-2">Admin Dashboard</h1>
+        <div className="flex flex-wrap gap-x-7 gap-y-4 mt-8 mb-10 eyebrow border-b border-border">
+          {tabs.map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`pb-3 -mb-px border-b ${tab === t ? "border-foreground" : "border-transparent text-muted-foreground"}`}
+            >
+              {t === "settings" ? "Announcement" : t}
+            </button>
+          ))}
+        </div>
+        {tab === "orders" && <Orders />}
+        {tab === "products" && <Products />}
+        {tab === "settings" && <Settings />}
+        {tab === "categories" && <Categories />}
+        {tab === "storage" && <Storage />}
       </div>
-      {tab === "orders" && <Orders />}
-      {tab === "products" && <Products />}
-      {tab === "settings" && <Settings />}
-      {tab === "categories" && <Categories />}
-      {tab === "storage" && <Storage />}
-    </div>
+    </StudioContext.Provider>
   );
 }
 
 function Orders() {
   const qc = useQueryClient();
-  const { user } = useAuth();
+  const { id, direct } = useContext(StudioContext);
   const orders = useInfiniteQuery({
-    queryKey: ["admin-orders", user?.id],
+    queryKey: ["admin-orders", id],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      if (!pageParam) await loadHistory("orders");
+      if (!direct && !pageParam) await loadHistory("orders");
       return adminOrders({ data: pageParam });
     },
     getNextPageParam: (page, _, offset) => (page.length === 50 ? offset + 50 : undefined),
@@ -201,9 +246,34 @@ const blank: Product = {
   active: true,
 };
 
+function draftKey(id: string) {
+  return "ry:product-draft:" + id;
+}
+function forgetDraft(id: string) {
+  try {
+    sessionStorage.removeItem(draftKey(id));
+  } catch {
+    /* Storage may be disabled. */
+  }
+}
+function readDraft(id: string): { product: Product; create: boolean } | null {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(draftKey(id)) ?? "null");
+    if (
+      value &&
+      typeof value.create === "boolean" &&
+      Object.entries(blank).every(([k, v]) => typeof value.product[k] === typeof v)
+    )
+      return value;
+  } catch {
+    /* A missing draft must not block editing. */
+  }
+  return null;
+}
+
 function Products() {
   const qc = useQueryClient();
-  const { user } = useAuth();
+  const { id, direct } = useContext(StudioContext);
   const categories = useCategories();
   const cloud = useStorage().data?.mode === "d1";
   const [busy, setBusy] = useState(false);
@@ -213,15 +283,32 @@ function Products() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ["admin-products", user?.id],
+    queryKey: ["admin-products", id],
     queryFn: async () => {
-      await loadHistory("products");
+      if (!direct) await loadHistory("products");
       return adminProducts();
     },
   });
   const [edit, setEdit] = useState<Product | null>(null);
   const [isNewItem, setIsNewItem] = useState(false);
   const cat = categories.find((c) => c.id === edit?.category);
+  const [draft, setDraft] = useState(() => readDraft(id));
+  const [savedLocally, showSaved] = useState(false);
+  useEffect(() => {
+    if (!edit) return;
+    try {
+      sessionStorage.setItem(draftKey(id), JSON.stringify({ product: edit, create: isNewItem }));
+      showSaved(true);
+    } catch {
+      showSaved(false);
+    }
+  }, [edit, isNewItem, id]);
+  function closeEditor() {
+    forgetDraft(id);
+    setDraft(null);
+    setEdit(null);
+    showSaved(false);
+  }
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -246,7 +333,7 @@ function Products() {
     if (!ok) return;
     toast.success("Product saved");
     qc.invalidateQueries({ queryKey: ["admin-products"] });
-    setEdit(null);
+    closeEditor();
     qc.invalidateQueries({ queryKey: ["products"] });
   }
   async function remove(slug: string) {
@@ -268,6 +355,13 @@ function Products() {
     return (
       <form onSubmit={save} className="max-w-2xl grid gap-4">
         <h2 className="text-3xl">{isNewItem ? "New product" : `Edit ${edit.name}`}</h2>
+        <p role="status" className="text-sm text-muted-foreground">
+          {busy
+            ? "Saving changes…"
+            : savedLocally
+              ? "Draft saved in this tab · Save to publish"
+              : "Unsaved changes"}
+        </p>
         <input
           required
           placeholder="Name"
@@ -379,7 +473,7 @@ function Products() {
           <button
             type="button"
             disabled={busy}
-            onClick={() => setEdit(null)}
+            onClick={closeEditor}
             className="border border-foreground px-8 py-3 eyebrow"
           >
             Cancel
@@ -389,7 +483,25 @@ function Products() {
     );
   return (
     <div>
+      {draft && (
+        <div className="mb-6 p-5 bg-ivory flex gap-5 flex-wrap items-center">
+          <span className="flex-1">Unpublished draft · {draft.product.name || "New product"}</span>
+          <button
+            className="text-link"
+            onClick={() => {
+              setIsNewItem(draft.create);
+              setEdit(draft.product);
+            }}
+          >
+            Resume draft
+          </button>
+          <button className="text-link" onClick={closeEditor}>
+            Discard
+          </button>
+        </div>
+      )}
       <button
+        disabled={!!draft}
         onClick={() => {
           setEdit(cloud ? { ...blank, image_url: "" } : blank);
           setIsNewItem(true);
@@ -411,6 +523,7 @@ function Products() {
             </div>
             <span>{formatPrice(p.price)}</span>
             <button
+              disabled={!!draft}
               onClick={() => {
                 setEdit(p);
                 setIsNewItem(false);
@@ -433,13 +546,17 @@ function Settings() {
   const qc = useQueryClient();
   const { data: info, isError } = useQuery(infoQuery);
   const data = info?.announcement;
+  const [saving, setSaving] = useState(false);
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     const value = String(new FormData(e.currentTarget).get("value") ?? "");
     if (await change({ action: "announcement", value })) {
       toast.success("Announcement updated");
-      qc.invalidateQueries({ queryKey: ["shop-info"] });
+      await qc.invalidateQueries({ queryKey: ["shop-info"] });
     }
+    setSaving(false);
   }
   if (isError) return <p>Could not load the announcement.</p>;
   if (data === undefined) return null;
@@ -447,8 +564,11 @@ function Settings() {
     <form onSubmit={save} className="max-w-2xl grid gap-4">
       <label className="eyebrow">Top announcement bar</label>
       <input name="value" defaultValue={data} className={field} />
-      <button className="bg-foreground text-background px-8 py-3 eyebrow justify-self-start">
-        Save
+      <button
+        disabled={saving}
+        className="bg-foreground text-background px-8 py-3 eyebrow justify-self-start"
+      >
+        {saving ? "Saving…" : "Save"}
       </button>
     </form>
   );
@@ -608,6 +728,7 @@ function Categories() {
 }
 
 function Storage() {
+  const { direct } = useContext(StudioContext);
   const { data, isError, refetch } = useStorage();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
@@ -646,7 +767,13 @@ function Storage() {
           ? "D1 and R2 bindings detected."
           : "Waiting for Worker bindings RY_DB and RY_IMAGES."}
       </p>
-      {data.progressive && (
+      {data.progressive && direct && (
+        <p>
+          This studio manages Cloudflare data. Historical private records require the original owner
+          account.
+        </p>
+      )}
+      {data.progressive && !direct && (
         <p>
           New orders and uploads use Cloudflare. Open Orders and Products to import earlier orders
           and hidden pieces. Private wishlists transfer when their owners return.

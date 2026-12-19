@@ -39,14 +39,16 @@ export async function loadHistory(data: import("./migrate.server").HistoryPart) 
   }
 }
 
-const owner = createMiddleware({ type: "function" })
-  .middleware([requireShopAuth])
-  .server(async ({ next, context }) => {
-    const { store } = await import("./storage.server");
-    const db = await store();
-    if (!(await hasAdminRole(context, db))) throw new Error("Shop owner access required.");
-    return next({ context: { db } });
+const owner = createMiddleware({ type: "function" }).server(async ({ next }) => {
+  const { store } = await import("./storage.server");
+  const db = await store();
+  const direct = db && (await (await import("./owner.server")).ownerSession(db));
+  const account = direct ? null : await (await import("./shop-account.server")).shopAccount();
+  if (account && !(await hasAdminRole(account, db))) throw new Error("Shop owner access required.");
+  return next({
+    context: { db, userId: account?.userId ?? "local:owner", supabase: account?.supabase ?? null },
   });
+});
 
 export const myRole = createServerFn({ method: "POST" })
   .middleware([requireShopAuth])
@@ -171,6 +173,7 @@ export const adminOrders = createServerFn({ method: "POST" })
   .validator(page)
   .handler(async ({ context, data: offset }) => {
     if (context.db) return (await import("./storage.server")).readOrders(context.db, null, offset);
+    if (!context.supabase) throw new Error("No shop data source.");
     const { data, error } = await context.supabase
       .from("orders")
       .select("*")
@@ -228,6 +231,7 @@ export const adminProducts = createServerFn({ method: "POST" })
   .middleware([owner])
   .handler(async ({ context }) => {
     if (context.db) return (await import("./storage.server")).readProducts(context.db, true);
+    if (!context.supabase) throw new Error("No shop data source.");
     const { data, error } = await context.supabase
       .from("products")
       .select("*")
@@ -274,6 +278,7 @@ export const editShop = createServerFn({ method: "POST" })
         }
       }
     }
+    if (!supabase) throw new Error("No shop data source.");
     let result;
     switch (data.action) {
       case "status":

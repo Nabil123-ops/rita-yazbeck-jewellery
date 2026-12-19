@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { getRequest } from "@tanstack/react-start/server";
 import type { Database } from "@/integrations/supabase/types";
 import type { Product, ShopCategory } from "./catalog";
@@ -26,6 +27,7 @@ export type Bindings = {
   RY_DB?: DB;
   RY_IMAGES?: Images;
   RY_STORE?: string;
+  RY_OWNER_VERIFIER?: string;
   ASSETS?: { fetch(request: Request): Promise<Response> };
 };
 export function bindings(request = getRequest()): Bindings {
@@ -144,6 +146,25 @@ export async function checkoutD1(
   data: import("./checkout").OrderInput,
   userId: string | null,
 ) {
+  // The same checkout retry has one primary key, including concurrent submissions.
+  const id =
+    "RY-" +
+    (data.requestId
+      ? createHash("sha256")
+          .update(JSON.stringify([userId, data]))
+          .digest("hex")
+          .slice(0, 32)
+      : crypto.randomUUID().replaceAll("-", "")
+    ).toUpperCase();
+  const existing = async () =>
+    db
+      .prepare("SELECT id,total,payment FROM orders WHERE id=? AND user_id IS ?")
+      .bind(id, userId)
+      .first<{ id: string; total: number; payment: typeof data.payment }>();
+  if (data.requestId) {
+    const prior = await existing();
+    if (prior) return prior;
+  }
   const unique = [...new Set(data.lines.map((l) => l.slug))];
   if (unique.length !== data.lines.length) throw new Error("A piece appears twice in your bag.");
   const { results } = await db
@@ -160,12 +181,12 @@ export async function checkoutD1(
     return { ...p, qty };
   });
   const total = items.reduce((sum, p) => sum + Math.round(p.price * 100) * p.qty, 0) / 100;
-  const id = "RY-" + crypto.randomUUID().replaceAll("-", "").toUpperCase();
+
   // Reject a concurrent price or availability change before writing the order.
   const guards = items.map(() => "(slug=? AND price=?)").join(" OR ");
   const stmt =
     db.prepare(`INSERT INTO orders(id,user_id,name,phone,city,address,notes,items,total,payment,status,created_at)
- SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM products WHERE active=1 AND (${guards}))=?`);
+ SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM products WHERE active=1 AND (${guards}))=? ON CONFLICT(id) DO NOTHING`);
   const result = await stmt
     .bind(
       id,
@@ -184,7 +205,10 @@ export async function checkoutD1(
       items.length,
     )
     .run();
-  if (!result.meta.changes)
+  if (!result.meta.changes) {
+    const prior = await existing();
+    if (prior) return prior;
     throw new Error("The collection changed. Refresh your bag and try again.");
+  }
   return { id, total, payment: data.payment };
 }
