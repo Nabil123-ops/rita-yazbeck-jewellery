@@ -40,7 +40,6 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: oklch(0.99 0.006 85);
   box-shadow:
     0 18px 32px -6px oklch(0.68 0.12 77 / 0.3),
     0 0 38px oklch(0.87 0.096 78 / 0.19);
@@ -72,7 +71,6 @@
   gap: calc(var(--intro-disc) * 0.036);
   width: 68%;
   margin-block-end: 4%;
-  mix-blend-mode: multiply;
 }
 .intro-emblem img:first-child {
   width: 67%;
@@ -238,14 +236,6 @@
   outline-offset: -6px;
 }
 
-@keyframes fill-line {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
 .route-progress {
   position: fixed;
   inset: 0 0 auto;
@@ -265,18 +255,6 @@
 }
 /* Entrances and controls */
 @media (prefers-reduced-motion: no-preference) {
-  .campaign-lines > * {
-    animation: rise 0.8s cubic-bezier(0.18, 0.72, 0.3, 1) backwards;
-  }
-  .campaign-lines h1 {
-    animation-delay: 0.08s;
-  }
-  .campaign-lines .campaign-links {
-    animation-delay: 0.2s;
-  }
-  .campaign-photo[data-active="true"] {
-    animation: unveil 2.8s cubic-bezier(0.24, 0.62, 0.3, 1) both;
-  }
   [data-reveal] {
     transition:
       opacity 0.7s ease,
@@ -303,16 +281,12 @@
     animation: signature 0.4s ease-out;
   }
   .mast-actions a svg,
-  .category-section h3 svg,
   .piece-card button svg {
     transition: transform 0.3s ease;
   }
   .mast-actions a:hover svg,
   .piece-card button:hover svg {
     transform: scale(1.12);
-  }
-  .category-section a:hover h3 svg {
-    transform: translate(3px, -3px);
   }
   .action,
   .quick-trigger {
@@ -332,9 +306,6 @@
   .action:hover::after,
   .quick-trigger:hover::after {
     animation: highlight 0.8s ease;
-  }
-  .slide-stop[aria-pressed="true"]::after {
-    animation: fill-line 0.42s ease-out both;
   }
   .piece-card button[aria-pressed="true"] svg {
     animation: heart 0.38s ease;

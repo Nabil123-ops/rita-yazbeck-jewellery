@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 export function Brand() {
   return (
     <Link to="/" dir="ltr" aria-label="Rita Yazbeck Jewellery" className="brand">
-      <img src="/favicon.png" width="44" height="44" alt="" />
+      <img src="/editorial/ry-emblem.webp" width="294" height="240" alt="" />
       <span>
         Rita Yazbeck<small>Jewellery</small>
       </span>

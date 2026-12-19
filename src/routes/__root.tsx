@@ -132,6 +132,15 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        {/* Keep the original gold artwork. White has a high blue channel, gold a low one.
+            Use that difference as alpha, retaining soft edges on light and dark surfaces. */}
+        <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="ry-gold" colorInterpolationFilters="sRGB">
+              <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 -3.4 3.15 0" />
+            </filter>
+          </defs>
+        </svg>
         {children}
         <Scripts />
       </body>

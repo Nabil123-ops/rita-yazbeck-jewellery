@@ -15,6 +15,7 @@
 @import "tw-animate-css";
 @import "./boutique.css";
 @import "./orders.css";
+@import "./home.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -324,10 +325,11 @@ body {
   object-fit: contain;
   width: 50px;
   height: 50px;
-  padding: 5px;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 0 0 1px var(--champagne);
+}
+.brand img,
+.intro-emblem img,
+.ry-mark {
+  filter: url("#ry-gold");
 }
 .brand small {
   display: flex;
@@ -346,7 +348,6 @@ body {
   background: var(--champagne);
 }
 @media (max-width: 48rem) {
-  .masthead .brand img,
   .order-header .brand img {
     display: none;
   }
@@ -451,7 +452,6 @@ body {
   .brand img {
     width: 1.55em;
     height: 1.55em;
-    padding: 0.15em;
   }
   .brand small {
     font-size: 0.42rem;
@@ -465,8 +465,8 @@ body {
   }
 }
 @media (max-width: 360px) {
-  .brand img {
-    display: none;
+  .masthead .brand {
+    font-size: 4.6vw;
   }
 }
 .campaign {
@@ -491,19 +491,16 @@ body {
   object-fit: cover;
   object-position: 65% 40%;
   opacity: 0;
-  transform: scale(1.055);
-  transition:
-    opacity 0.7s ease-in-out,
-    transform 1.8s cubic-bezier(0.18, 0.67, 0.29, 1);
+  transition: opacity 0.75s ease-in-out;
 }
 .campaign-photo[data-active="true"] {
   opacity: 1;
-  transform: none;
 }
 .campaign-photo.still {
   left: auto;
   width: 60%;
   object-position: center 55%;
+  -webkit-mask-image: linear-gradient(to right, transparent, black 35%);
   mask-image: linear-gradient(to right, transparent, black 35%);
 }
 .campaign::after {
@@ -524,6 +521,7 @@ body {
 .campaign-content {
   position: absolute;
   left: var(--inset);
+  max-width: 56%;
   margin-bottom: 1rem;
 }
 .campaign-tag {
@@ -536,7 +534,7 @@ body {
 .campaign-tag::before {
   content: "";
   height: 1px;
-  width: 60px;
+  width: 54px;
   background: var(--champagne);
 }
 .campaign h1 {
@@ -549,16 +547,14 @@ body {
   font-weight: 400;
   color: oklch(0.906 0.061 78);
 }
+/* Keep the controls static so the shop-the-look marker is positioned on the photograph. */
 .campaign-controls {
-  position: absolute;
-  inset-inline: var(--inset);
-  bottom: 5.5%;
+  width: 100%;
+  margin-top: auto;
+  padding: 0 var(--inset) min(4.8%, 42px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.73rem;
-  letter-spacing: 0.1em;
-  font-variant-numeric: tabular-nums;
 }
 .campaign-links,
 .campaign-pager,
@@ -604,50 +600,17 @@ body {
   justify-content: center;
   letter-spacing: 0.28em;
 }
-.discover-link svg {
-  transition: translate 0.4s;
-}
-.discover-link:hover svg {
-  translate: 0 5px;
-}
-.look-trigger svg {
-  transition: rotate 0.4s;
-}
-.look-trigger:hover svg {
-  rotate: 90deg;
-}
 .look-stack .piece-image {
   width: 44px;
   height: 44px;
   border-radius: 50%;
   border: 1px solid var(--ivory);
-  transition: translate 0.4s;
+  transition:
+    translate 0.4s,
+    margin 0.4s;
 }
 .look-stack .piece-image + .piece-image {
   margin-inline-start: -13px;
-}
-.look-trigger:hover .piece-image:first-child {
-  translate: 0 -5px;
-}
-.look-trigger:hover .piece-image:nth-child(2) {
-  translate: 0 -3px;
-}
-.slide-stop {
-  display: grid;
-  align-items: center;
-  height: 40px;
-  width: 40px;
-}
-.slide-stop::after {
-  content: "";
-  height: 1px;
-  background: currentColor;
-  opacity: 0.43;
-}
-.slide-stop[aria-pressed="true"]::after,
-.slide-stop:hover::after {
-  opacity: 1;
-  height: 2px;
 }
 .round {
   display: grid;
@@ -750,10 +713,10 @@ body {
     height: clamp(575px, calc(72 * var(--svh)), 710px);
   }
   .campaign-photo {
-    object-position: 62% center;
+    object-position: 60% center;
   }
   .campaign h1 {
-    font-size: 6.6vw;
+    font-size: 9.7vw;
   }
   .feature > div {
     padding: 40px 6vw;
@@ -774,6 +737,7 @@ body {
   }
   .campaign-photo.still {
     width: 100%;
+    -webkit-mask-image: none;
     mask-image: none;
   }
   .campaign::after {
@@ -782,7 +746,7 @@ body {
       linear-gradient(0deg, oklch(0.16 0.025 50/0.94), oklch(0.2 0.03 50/0.63) 38%, transparent 74%);
   }
   .campaign-content {
-    margin-bottom: 96px;
+    margin-bottom: 104px;
     max-width: 88%;
   }
   .campaign-links .text-link,
@@ -795,13 +759,7 @@ body {
     gap: 1.4rem;
   }
   .campaign-pager {
-    gap: 0.95rem;
-  }
-  .campaign-pager > div:nth-child(2) {
-    gap: 0;
-  }
-  .campaign-pager > div > span {
-    display: none;
+    gap: 0.8rem;
   }
   .look-trigger {
     font-size: 0.59rem;
@@ -820,11 +778,7 @@ body {
     width: 30px;
   }
   .campaign-controls {
-    bottom: 17px;
-    inset-inline: var(--inset);
-  }
-  .slide-stop {
-    width: 22px;
+    padding-bottom: 20px;
   }
   .round {
     width: 40px;
@@ -857,9 +811,6 @@ body {
   }
   .feature :is(h1, h2) {
     font-size: 2.7rem;
-  }
-  .category-section h3 {
-    font-size: 1.35rem;
   }
 }
 .shop-select {
@@ -934,9 +885,6 @@ body {
   }
 }
 @media (max-width: 25rem) {
-  .campaign-pager > div:nth-child(2) {
-    display: none;
-  }
   .campaign:not([data-image="gold"]) h1 {
     font-size: 15vw;
   }
@@ -967,9 +915,6 @@ html[lang="ar"] .campaign h1 {
   }
   .order-header .brand {
     font-size: min(4.35vw, 1.15rem);
-  }
-  .collection-heading .text-link svg {
-    width: 16px;
   }
 }
 
@@ -1009,11 +954,6 @@ html[lang="ar"] .campaign h1 {
   letter-spacing: -0.025em;
   background: linear-gradient(0deg, oklch(0.15 0.023 55/0.76), transparent);
 }
-.category-link h3 svg {
-  width: 22px;
-  height: 22px;
-  flex: none;
-}
 .category-link .category-photo {
   aspect-ratio: 0.88;
 }
@@ -1027,9 +967,6 @@ html[lang="ar"] .campaign h1 {
   }
   .category-link > h3 {
     font-size: clamp(1.15rem, 5.6vw, 1.7rem);
-  }
-  .category-link h3 svg {
-    width: 16px;
   }
   .category-link .category-photo {
     aspect-ratio: 0.79;

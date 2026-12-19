@@ -1,0 +1,441 @@
+/* Directional controls share a fine, curved arrowhead across the collection. */
+.fine-arrow {
+  width: 29px;
+  height: 18px;
+  flex: none;
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
+    rotate 0.5s;
+}
+html[dir="rtl"] .fine-arrow:not(.discover-link svg) {
+  scale: -1 1;
+}
+:is(.campaign-links, .collection-heading, .bridal-feature, .drawer-bottom) svg.fine-arrow {
+  width: 34px;
+}
+:is(.campaign-links, .collection-heading, .bridal-feature, .drawer-bottom)
+  a:is(:hover, :focus-visible)
+  .fine-arrow,
+.look-piece:hover .fine-arrow {
+  translate: none;
+  transform: translateX(5px);
+}
+.gallery-arrows,
+.campaign-index,
+.index-track {
+  display: flex;
+  align-items: center;
+}
+.gallery-arrows {
+  gap: 12px;
+}
+.gallery-arrow,
+.look-open,
+.category-arrow,
+.look-point {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+}
+.gallery-arrow {
+  width: 56px;
+  height: 56px;
+  position: relative;
+  border: 1px solid;
+  border-color: color-mix(in srgb, currentColor 52%, transparent);
+  transition:
+    background 0.45s,
+    color 0.45s,
+    opacity 0.35s,
+    transform 0.35s;
+}
+.gallery-arrow:first-child .fine-arrow {
+  rotate: 180deg;
+}
+.arrow-orbit {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  rotate: -90deg;
+  color: var(--champagne);
+  transition: stroke-dashoffset 0.65s cubic-bezier(0.18, 0.65, 0.22, 1);
+}
+.gallery-arrow:is(:focus-visible, :hover):enabled {
+  background: var(--ivory);
+  color: var(--espresso);
+}
+.gallery-arrow:is(:focus-visible, :hover):enabled .arrow-orbit {
+  stroke-dashoffset: 0;
+}
+.gallery-arrow:is(:focus-visible, :hover):enabled .fine-arrow {
+  transform: translateX(3px);
+}
+.gallery-arrow:active:enabled {
+  transform: scale(0.92);
+}
+.gallery-arrow:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.campaign-index {
+  gap: 16px;
+  font-size: 0.72rem;
+  letter-spacing: 0.13em;
+  font-variant-numeric: tabular-nums;
+}
+.campaign-index > span:last-child {
+  opacity: 0.76;
+}
+.slide-stop {
+  width: clamp(36px, 3.3vw, 58px);
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.slide-stop::before,
+.slide-stop::after {
+  content: "";
+  grid-area: 1 / 1;
+  background: currentColor;
+  opacity: 0.45;
+  transition:
+    opacity 0.35s,
+    transform 0.45s;
+}
+.slide-stop::before {
+  width: 100%;
+  height: 1px;
+}
+.slide-stop::after {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg) scale(0);
+  background: var(--champagne);
+}
+.slide-stop:is([aria-pressed="true"], :hover)::before {
+  opacity: 1;
+}
+.slide-stop:is([aria-pressed="true"], :hover)::after {
+  transform: rotate(45deg) scale(1);
+  opacity: 1;
+}
+.discover-link .fine-arrow {
+  rotate: 90deg;
+  width: 23px;
+  scale: 1;
+}
+.campaign-lines h1 > * {
+  display: block;
+}
+.campaign-lines .campaign-tag {
+  position: relative;
+}
+.campaign-tag::after {
+  position: absolute;
+  content: "";
+  inset-inline-start: 52px;
+  width: 7px;
+  height: 7px;
+  background: var(--champagne);
+  transform: rotate(45deg);
+}
+.look-open,
+.category-arrow {
+  width: 38px;
+  height: 38px;
+  border: 1px solid;
+  border-color: color-mix(in srgb, currentColor 60%, transparent);
+  transition:
+    background 0.4s,
+    color 0.4s,
+    transform 0.55s;
+}
+.look-trigger:is(:hover, :focus-visible) .look-open {
+  transform: rotate(90deg);
+  background: var(--ivory);
+  color: var(--espresso);
+}
+.look-trigger:hover .piece-image + .piece-image {
+  translate: 0 -3px;
+  margin-inline-start: -6px;
+}
+.look-point {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  left: 71%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  color: var(--ivory);
+}
+.look-point::before,
+.look-point::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  border: 1px solid;
+  background: oklch(0.15 0.03 50/0.28);
+  transition: background 0.35s;
+}
+.look-point::after {
+  background: transparent;
+  opacity: 0.4;
+  inset: 1px;
+}
+.look-point svg {
+  z-index: 1;
+  transition: transform 0.5s;
+}
+.look-trigger:is(:hover, :focus-visible) .look-point svg {
+  transform: rotate(90deg);
+}
+.look-trigger:is(:hover, :focus-visible) .look-point::before {
+  background: var(--espresso);
+}
+.campaign:not([data-image="gold"]) .look-point {
+  display: none;
+}
+
+/* Collection portraits and bridal detail */
+.category-arrow .fine-arrow {
+  width: 22px;
+  rotate: -45deg;
+}
+html[dir="rtl"] .category-arrow .fine-arrow {
+  rotate: 45deg;
+}
+.category-link:is(:hover, :focus-visible) .category-arrow {
+  background: var(--ivory);
+  color: var(--espresso);
+}
+.category-link:is(:hover, :focus-visible) .fine-arrow {
+  rotate: 0deg;
+}
+.category-link::after {
+  content: "";
+  grid-area: 1/1;
+  position: relative;
+  margin: 10px;
+  border: 1px solid var(--champagne);
+  opacity: 0;
+  transform: scale(1.05);
+  transition:
+    opacity 0.6s,
+    transform 0.7s;
+}
+.category-link:is(:hover, :focus-visible)::after {
+  opacity: 0.8;
+  transform: none;
+}
+.bridal-feature {
+  overflow: hidden;
+}
+.bridal-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.bridal-label::before,
+.bridal-label::after {
+  content: "";
+  width: 48px;
+  height: 1px;
+  background: var(--champagne);
+}
+.house-services svg {
+  stroke-width: 1.25;
+  transition: transform 0.45s;
+}
+.house-services .wrap > div:hover svg {
+  transform: translateY(-4px);
+}
+
+/* Native snap keeps touch, keyboard and trackpad navigation in sync. */
+.arrival-rail {
+  --gap: clamp(14px, 1.5vw, 24px);
+  --columns: 4;
+  display: grid;
+  gap: var(--gap);
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% + var(--gap)) / var(--columns) - var(--gap));
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-block: 5px;
+}
+.arrival-rail[data-count="3"] {
+  --columns: 3;
+}
+.arrival-rail::-webkit-scrollbar {
+  display: none;
+}
+.arrival-rail .piece-card {
+  scroll-snap-align: start;
+}
+.arrival-rail a:focus-visible {
+  outline-offset: -2px;
+}
+.arrivals .gallery-arrows {
+  justify-content: center;
+  padding-top: 25px;
+}
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .arrival-rail {
+    --columns: 3;
+  }
+  .look-point {
+    left: 75%;
+  }
+  html[lang="fr"] .campaign:not([data-image="gold"]) h1 {
+    font-size: 7.4vw;
+  }
+}
+@media (max-width: 47.99rem) {
+  .gallery-arrows {
+    gap: 9px;
+  }
+  .gallery-arrow {
+    height: 46px;
+    width: 46px;
+  }
+  .gallery-arrow .fine-arrow {
+    width: 23px;
+  }
+  .look-open {
+    width: 30px;
+    height: 30px;
+  }
+  .look-point {
+    left: 68%;
+    top: 32%;
+  }
+  .campaign-tag::after {
+    inset-inline-start: 28px;
+    width: 5px;
+    height: 5px;
+  }
+  .campaign-index {
+    gap: 8px;
+    font-size: 0.65rem;
+  }
+  .slide-stop {
+    width: 26px;
+  }
+  .category-arrow {
+    width: 29px;
+    height: 29px;
+  }
+  .category-arrow .fine-arrow {
+    width: 17px;
+  }
+  .collection-heading .text-link svg.fine-arrow {
+    width: 23px;
+  }
+  .arrival-rail,
+  .arrival-rail[data-count="3"] {
+    --columns: 1.45;
+  }
+  .arrival-rail[data-count="1"] {
+    --columns: 1;
+  }
+}
+@media (max-width: 32rem) {
+  .arrival-rail:not([data-count="1"]) {
+    --columns: 1.18;
+  }
+  .campaign-index .index-track {
+    display: none;
+  }
+  .campaign-index::before {
+    content: "";
+    width: 1px;
+    height: 13px;
+    background: var(--champagne);
+    transform: skew(-18deg);
+  }
+  .campaign-index span:first-child {
+    order: -1;
+  }
+}
+@media (max-width: 23rem) {
+  .campaign-index {
+    display: none;
+  }
+  .category-arrow {
+    width: 24px;
+    height: 24px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .campaign-photo[data-active="true"] {
+    animation: unveil 4.8s cubic-bezier(0.17, 0.68, 0.35, 1) both;
+  }
+  .campaign-lines > p,
+  .campaign-lines h1 > *,
+  .campaign-links,
+  .campaign-index > span:first-child {
+    animation: rise 0.92s cubic-bezier(0.16, 0.8, 0.22, 1) backwards;
+  }
+  .campaign-lines h1 span {
+    animation-delay: 0.07s;
+  }
+  .campaign-lines h1 em {
+    animation-delay: 0.16s;
+  }
+  .campaign-links {
+    animation-delay: 0.24s;
+  }
+  /* The loader is a sibling of main and is removed on either skip or completion. */
+  .jewel-intro ~ main .campaign-photo {
+    animation: none;
+    scale: 1.055;
+  }
+  .jewel-intro ~ main .campaign-lines {
+    animation: await-intro 6s step-end;
+  }
+  .jewel-intro ~ main .campaign-lines :is(p, h1 > *, .campaign-links) {
+    animation: none;
+  }
+  .look-point::after {
+    animation: beacon 2.25s ease-out 2;
+  }
+  .discover-link .fine-arrow {
+    animation: scroll-cue 2s ease-in-out 2;
+  }
+  .jewel-intro ~ main .look-point::after,
+  .jewel-intro ~ main .discover-link .fine-arrow {
+    animation: none;
+  }
+  .bridal-feature[data-reveal="shown"] > img {
+    animation: unveil 2.4s ease-out both;
+  }
+}
+@keyframes await-intro {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes beacon {
+  from {
+    transform: scale(0.72);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+@keyframes scroll-cue {
+  50% {
+    transform: translateX(5px);
+  }
+}

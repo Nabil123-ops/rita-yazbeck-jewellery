@@ -31,7 +31,7 @@ export function PieceImage({
     <div className={`piece-image relative ${className}`}>
       {!src ? (
         <span role="img" aria-label={unavailable} className="grid justify-items-center gap-3">
-          <img src="/favicon.png" alt="" className="w-1/3 max-w-14 mix-blend-multiply" />
+          <img src="/editorial/ry-emblem.webp" alt="" className="w-1/3 max-w-14 ry-mark" />
           {!thumbnail && <span className="text-xs text-muted-foreground">{unavailable}</span>}
         </span>
       ) : (
