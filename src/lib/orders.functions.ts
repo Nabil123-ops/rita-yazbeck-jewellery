@@ -1,8 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { orderSchema, type OrderInput } from "./checkout";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireShopAuth } from "./shop-auth";
 
 async function saveOrder(data: OrderInput, userId: string | null) {
+  const { store, checkoutD1 } = await import("./storage.server");
+  const db = await store(true);
+  if (db) return checkoutD1(db, data, userId);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Prices always come from the database, never from the browser.
   const { data: prods, error } = await supabaseAdmin
@@ -47,6 +50,6 @@ export const placeOrder = createServerFn({ method: "POST" })
   .handler(({ data }) => saveOrder(data, null));
 
 export const placeOrderSignedIn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireShopAuth])
   .validator((d: unknown) => orderSchema.parse(d))
   .handler(({ data, context }) => saveOrder(data, context.userId));

@@ -14,24 +14,19 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { categories, formatPrice, productsQuery, type Category } from "@/lib/catalog";
+import { useCategories, infoQuery, formatPrice, productsQuery, type Category } from "@/lib/catalog";
 import { pieceTypes, searchPieces, whatsapp } from "@/lib/jewellery";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { useAuth } from "@/lib/auth";
 import { languages, useI18n, type Lang } from "@/lib/i18n";
-import { supabase } from "@/integrations/supabase/client";
+
 import { PieceImage } from "./PieceImage";
 import { Brand, WhatsAppIcon } from "./Brand";
 
 function Announcement() {
   const { t } = useI18n();
-  const { data } = useQuery({
-    queryKey: ["announcement"],
-    queryFn: async () =>
-      (await supabase.from("site_settings").select("value").eq("key", "announcement").maybeSingle())
-        .data?.value ?? "",
-  });
+  const data = useQuery(infoQuery).data?.announcement;
   return data !== "" ? (
     <div className="announcement" dir="auto">
       {data ?? t("delivery")}
@@ -161,6 +156,7 @@ function CategoryLinks({ id, close }: { id: Category; close: () => void }) {
 }
 
 function MobileMenu({ close }: { close: () => void }) {
+  const categories = useCategories();
   const { t, cat } = useI18n();
   const { user, isAdmin } = useAuth();
   const [open, setOpen] = useState<Category | null>(null);
@@ -228,6 +224,7 @@ function Badge({ n }: { n: number }) {
 }
 
 export function Header() {
+  const categories = useCategories();
   const path = useLocation({ select: (location) => location.pathname });
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -339,7 +336,7 @@ export function Header() {
             </Link>
           </div>
         </div>
-        <nav className="desktop-nav hidden lg:flex">
+        <nav className="desktop-nav hidden lg:flex" data-expanded={categories.length > 5}>
           <Link to="/shop" search={{ new: true }} onMouseEnter={hide}>
             {t("newArrivals")}
           </Link>
@@ -352,7 +349,10 @@ export function Header() {
               onMouseEnter={() => setMega(c.id)}
               onClick={hide}
             >
-              {c.id === "bridal" ? t("bridal") : cat(c.id, c.label)} <ChevronDown size={12} />
+              {c.id === "bridal" && c.label === "Engagement & Wedding"
+                ? t("bridal")
+                : cat(c.id, c.label)}{" "}
+              <ChevronDown size={12} />
             </Link>
           ))}
           <Link to="/our-story" onMouseEnter={hide}>

@@ -1,11 +1,12 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { categories } from "@/lib/catalog";
+import { useCategories } from "@/lib/catalog";
 import { useI18n } from "@/lib/i18n";
 import { phone, whatsapp } from "@/lib/jewellery";
 import { Brand, WhatsAppIcon } from "./Brand";
 
 export function Footer() {
   const { t, cat } = useI18n();
+  const categories = useCategories();
   const path = useLocation({ select: (l) => l.pathname });
   return (
     <>

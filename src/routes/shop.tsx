@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { categories, categoryIds, productsQuery } from "@/lib/catalog";
+import { useCategories, productsQuery } from "@/lib/catalog";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useI18n } from "@/lib/i18n";
 import { matchesType, pieceTypes, searchPieces, whatsapp } from "@/lib/jewellery";
@@ -13,7 +13,7 @@ import { WhatsAppIcon } from "@/components/site/Brand";
 export const Route = createFileRoute("/shop")({
   validateSearch: z.object({
     type: z.enum(pieceTypes).optional(),
-    c: z.enum(categoryIds).optional(),
+    c: z.string().min(1).max(100).optional(),
     sub: z.string().optional(),
     q: z.string().optional(),
     new: z.boolean().optional(),
@@ -45,6 +45,7 @@ function Shop() {
   const { c, sub, type, q, new: isNew } = Route.useSearch();
   const { data } = useSuspenseQuery(productsQuery);
   const { t, cat } = useI18n();
+  const categories = useCategories();
   const category = categories.find((x) => x.id === c);
   const [large, setLarge] = useState(false);
   const [sort, setSort] = useState("");

@@ -1,5 +1,6 @@
+import { accountOrders } from "@/lib/store.functions";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { paymentLabel } from "@/lib/checkout";
@@ -26,18 +27,14 @@ function Account() {
   const { user, ready, isAdmin } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const orders = useQuery({
+  const orders = useInfiniteQuery({
     queryKey: ["my-orders", user?.id],
     enabled: !!user,
-    queryFn: async () =>
-      (
-        await supabase
-          .from("orders")
-          .select("id,total,payment,status,created_at")
-          .eq("user_id", user!.id)
-          .order("created_at", { ascending: false })
-      ).data ?? [],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => accountOrders({ data: pageParam }),
+    getNextPageParam: (page, _, offset) => (page.length === 50 ? offset + 50 : undefined),
   });
+  const history = orders.data?.pages.flat() ?? [];
   if (!ready) return <div className="py-24 text-center text-muted-foreground">Loading…</div>;
   if (!user)
     return (
@@ -73,8 +70,12 @@ function Account() {
         </button>
       </div>
       <h2 className="text-3xl mt-14 mb-4">My orders</h2>
-      {orders.data?.length ? (
-        orders.data.map((o) => (
+      {orders.isPending ? (
+        <p>Loading…</p>
+      ) : orders.isError ? (
+        <button onClick={() => orders.refetch()}>Could not load orders. Retry</button>
+      ) : history.length ? (
+        history.map((o) => (
           <div
             key={o.id}
             className="flex flex-wrap gap-3 justify-between border-b border-border py-4 text-sm"
@@ -88,6 +89,15 @@ function Account() {
         ))
       ) : (
         <p className="text-muted-foreground">No orders yet.</p>
+      )}
+      {orders.hasNextPage && (
+        <button
+          className="text-link mt-6"
+          disabled={orders.isFetchingNextPage}
+          onClick={() => orders.fetchNextPage()}
+        >
+          Load more orders
+        </button>
       )}
     </div>
   );

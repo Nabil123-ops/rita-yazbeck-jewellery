@@ -1,5 +1,5 @@
-import { queryOptions } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import { catalogProducts, shopInfo } from "./store.functions";
 import hero from "@/assets/hero.jpg.asset.json";
 import ring from "@/assets/ring.jpg.asset.json";
 import necklace from "@/assets/necklace.jpg.asset.json";
@@ -22,16 +22,17 @@ export const images = {
   logo: logo.url,
 };
 
-export type Category = "women" | "men" | "kids" | "bridal" | "collections";
+export type Category = string;
 export const categoryIds = ["women", "men", "kids", "bridal", "collections"] as const;
 
-export const categories: {
+export type ShopCategory = {
   id: Category;
   label: string;
   image: string;
   blurb: string;
   subs: string[];
-}[] = [
+};
+export const categories: ShopCategory[] = [
   {
     id: "women",
     label: "Women",
@@ -147,14 +148,15 @@ export type Product = {
 
 export const productsQuery = queryOptions({
   queryKey: ["products"],
-  queryFn: async (): Promise<Product[]> => {
-    const { data, error } = await supabase
-      .from("products")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (error) throw error;
-    return data.map((p) => ({ ...p, price: Number(p.price) }));
-  },
+  queryFn: (): Promise<Product[]> => catalogProducts(),
 });
+export const infoQuery = queryOptions({
+  queryKey: ["shop-info"],
+  queryFn: () => shopInfo(),
+  staleTime: 60000,
+});
+export function useCategories() {
+  return useQuery(infoQuery).data?.categories ?? categories;
+}
 
 export const formatPrice = (n: number) => `$${n.toLocaleString("en-US")}`;

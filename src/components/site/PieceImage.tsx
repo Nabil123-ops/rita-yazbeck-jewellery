@@ -23,6 +23,7 @@ export function PieceImage({
   }[lang];
   const preview = illustrationFor(piece.slug, piece.image_url);
   const src = [piece.image_url, preview].find((url) => url && !failed.includes(url));
+  const sample = src === preview || src?.startsWith("/media/shop/preview-");
   function markFailed(url: string) {
     setFailed((list) => (list.includes(url) ? list : [...list, url]));
   }
@@ -39,13 +40,13 @@ export function PieceImage({
             key={src}
             src={src}
             loading={eager ? "eager" : "lazy"}
-            alt={src === preview ? `${piece.name} · ${t("sample")}` : piece.name}
+            alt={sample ? `${piece.name} · ${t("sample")}` : piece.name}
             ref={(img) => {
               if (img?.complete && !img.naturalWidth) markFailed(src);
             }}
             onError={() => markFailed(src)}
           />
-          {src === preview && !thumbnail && <span className="image-caption">{t("sample")}</span>}
+          {sample && !thumbnail && <span className="image-caption">{t("sample")}</span>}
         </>
       )}
     </div>

@@ -1048,3 +1048,11 @@ html[lang="ar"] .campaign h1 {
 .piece-image.full-photo > img {
   object-fit: contain;
 }
+
+.desktop-nav[data-expanded="true"] {
+  overflow-x: auto;
+  white-space: nowrap;
+  justify-content: safe center;
+  padding-inline: 4%;
+  scrollbar-width: thin;
+}

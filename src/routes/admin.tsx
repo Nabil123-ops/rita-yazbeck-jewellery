@@ -1,13 +1,29 @@
+import type { ShopChange } from "@/lib/store.functions";
 import { photoChoices } from "@/lib/product-images";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  adminProducts,
+  adminOrders,
+  editShop,
+  uploadImage,
+  storageStatus,
+  importShop,
+  statuses,
+} from "@/lib/store.functions";
 import { PieceImage } from "@/components/site/PieceImage";
 import { paymentLabel } from "@/lib/checkout";
 import { useAuth } from "@/lib/auth";
-import { categories, formatPrice, images, type Product } from "@/lib/catalog";
+import {
+  useCategories,
+  infoQuery,
+  formatPrice,
+  images,
+  type Product,
+  type ShopCategory,
+} from "@/lib/catalog";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -26,18 +42,28 @@ export const Route = createFileRoute("/admin")({
 
 const field =
   "w-full border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:border-foreground";
-const statuses = [
-  "new",
-  "awaiting payment",
-  "confirmed",
-  "out for delivery",
-  "delivered",
-  "cancelled",
-];
+const tabs = ["orders", "products", "categories", "settings", "storage"] as const;
+function useStorage() {
+  const { user, isAdmin } = useAuth();
+  return useQuery({
+    queryKey: ["storage", user?.id],
+    queryFn: () => storageStatus(),
+    enabled: !!user && isAdmin,
+  });
+}
+async function change(data: ShopChange) {
+  try {
+    await editShop({ data });
+    return true;
+  } catch (e) {
+    toast.error(e instanceof Error ? e.message : "Could not save changes.");
+    return false;
+  }
+}
 
 function Admin() {
   const { user, isAdmin, ready } = useAuth();
-  const [tab, setTab] = useState<"orders" | "products" | "settings">("orders");
+  const [tab, setTab] = useState<(typeof tabs)[number]>("orders");
   if (!ready) return <div className="py-24 text-center text-muted-foreground">Loading…</div>;
   if (!user || !isAdmin)
     return (
@@ -52,8 +78,8 @@ function Admin() {
     <div className="mx-auto max-w-7xl px-6 py-14">
       <p className="eyebrow text-beige-dark">Rita Yazbeck</p>
       <h1 className="text-5xl mt-2">Admin Dashboard</h1>
-      <div className="flex gap-8 mt-8 mb-10 eyebrow border-b border-border">
-        {(["orders", "products", "settings"] as const).map((t) => (
+      <div className="flex flex-wrap gap-x-7 gap-y-4 mt-8 mb-10 eyebrow border-b border-border">
+        {tabs.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -66,26 +92,37 @@ function Admin() {
       {tab === "orders" && <Orders />}
       {tab === "products" && <Products />}
       {tab === "settings" && <Settings />}
+      {tab === "categories" && <Categories />}
+      {tab === "storage" && <Storage />}
     </div>
   );
 }
 
 function Orders() {
   const qc = useQueryClient();
-  const { data = [] } = useQuery({
-    queryKey: ["admin-orders"],
-    queryFn: async () =>
-      (await supabase.from("orders").select("*").order("created_at", { ascending: false })).data ??
-      [],
+  const { user } = useAuth();
+  const orders = useInfiniteQuery({
+    queryKey: ["admin-orders", user?.id],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => adminOrders({ data: pageParam }),
+    getNextPageParam: (page, _, offset) => (page.length === 50 ? offset + 50 : undefined),
   });
-  const setStatus = async (id: string, status: string) => {
-    const { error } = await supabase.from("orders").update({ status }).eq("id", id);
-    if (error) toast.error(error.message);
-    else {
+  const data = orders.data?.pages.flat() ?? [];
+  const setStatus = async (id: string, value: string) => {
+    const status = statuses.find((s) => s === value);
+    if (status && (await change({ action: "status", id, status }))) {
       toast.success("Order updated");
       qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      qc.invalidateQueries({ queryKey: ["my-orders"] });
     }
   };
+  if (orders.isPending) return <p>Loading orders…</p>;
+  if (orders.isError)
+    return (
+      <button className="text-link" onClick={() => orders.refetch()}>
+        Could not load orders. Retry
+      </button>
+    );
   if (!data.length) return <p className="text-muted-foreground">No orders yet.</p>;
   return (
     <div className="space-y-4">
@@ -134,6 +171,15 @@ function Orders() {
           </div>
         );
       })}
+      {orders.hasNextPage && (
+        <button
+          className="text-link"
+          disabled={orders.isFetchingNextPage}
+          onClick={() => orders.fetchNextPage()}
+        >
+          Load more orders
+        </button>
+      )}
     </div>
   );
 }
@@ -153,21 +199,23 @@ const blank: Product = {
 
 function Products() {
   const qc = useQueryClient();
-  const { data = [] } = useQuery({
-    queryKey: ["products"],
-    queryFn: async () =>
-      (
-        (await supabase.from("products").select("*").order("created_at", { ascending: false }))
-          .data ?? []
-      ).map((p) => ({ ...p, price: Number(p.price) })),
-  });
+  const { user } = useAuth();
+  const categories = useCategories();
+  const cloud = useStorage().data?.mode === "d1";
+  const [busy, setBusy] = useState(false);
+  const {
+    data = [],
+    isPending,
+    isError,
+    refetch,
+  } = useQuery({ queryKey: ["admin-products", user?.id], queryFn: () => adminProducts() });
   const [edit, setEdit] = useState<Product | null>(null);
   const [isNewItem, setIsNewItem] = useState(false);
   const cat = categories.find((c) => c.id === edit?.category);
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (!edit) return;
+    if (!edit || busy) return;
     const row = {
       ...edit,
       slug:
@@ -178,27 +226,34 @@ function Products() {
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/(^-|-$)/g, ""),
     };
-    const { error } = isNewItem
-      ? await supabase.from("products").insert(row)
-      : await supabase.from("products").update(row).eq("slug", edit.slug);
-    if (error) {
-      toast.error(error.message);
+    if (!row.slug) {
+      toast.error("Enter a product name containing letters or numbers.");
       return;
     }
+    setBusy(true);
+    const ok = await change({ action: "save", product: row, create: isNewItem });
+    setBusy(false);
+    if (!ok) return;
     toast.success("Product saved");
+    qc.invalidateQueries({ queryKey: ["admin-products"] });
     setEdit(null);
     qc.invalidateQueries({ queryKey: ["products"] });
   }
   async function remove(slug: string) {
     if (!confirm("Delete this product permanently?")) return;
-    const { error } = await supabase.from("products").delete().eq("slug", slug);
-    if (error) toast.error(error.message);
-    else {
+    if (await change({ action: "remove", slug })) {
       toast.success("Deleted");
       qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["admin-products"] });
     }
   }
-
+  if (isPending) return <p>Loading products…</p>;
+  if (isError)
+    return (
+      <button className="text-link" onClick={() => refetch()}>
+        Could not load products. Retry
+      </button>
+    );
   if (edit)
     return (
       <form onSubmit={save} className="max-w-2xl grid gap-4">
@@ -214,6 +269,7 @@ function Products() {
           <input
             required
             type="number"
+            step="0.01"
             min={0}
             placeholder="Price (USD)"
             value={edit.price}
@@ -255,27 +311,38 @@ function Products() {
           onChange={(e) => setEdit({ ...edit, description: e.target.value })}
           className={field}
         />
+        {cloud && (
+          <Photo
+            value={edit.image_url}
+            onChange={(url) =>
+              setEdit((current) => (current ? { ...current, image_url: url } : null))
+            }
+            onBusy={setBusy}
+          />
+        )}
         <input
+          disabled={busy}
           placeholder="Image link"
           value={edit.image_url}
           onChange={(e) => setEdit({ ...edit, image_url: e.target.value })}
           className={field}
         />
         <div className="flex gap-2 flex-wrap">
-          {photoChoices.map(([u, slug]) => (
-            <button
-              type="button"
-              key={u}
-              onClick={() => setEdit({ ...edit, image_url: u })}
-              className={`w-16 h-20 border ${edit.image_url === u ? "border-foreground" : "border-transparent"}`}
-            >
-              <PieceImage
-                thumbnail
-                piece={{ slug, image_url: u, name: slug }}
-                className="w-full h-full"
-              />
-            </button>
-          ))}
+          {!cloud &&
+            photoChoices.map(([u, slug]) => (
+              <button
+                type="button"
+                key={u}
+                onClick={() => setEdit({ ...edit, image_url: u })}
+                className={`w-16 h-20 border ${edit.image_url === u ? "border-foreground" : "border-transparent"}`}
+              >
+                <PieceImage
+                  thumbnail
+                  piece={{ slug, image_url: u, name: slug }}
+                  className="w-full h-full"
+                />
+              </button>
+            ))}
         </div>
         <div className="flex gap-6 text-sm">
           <label className="flex gap-2">
@@ -296,9 +363,12 @@ function Products() {
           </label>
         </div>
         <div className="flex gap-4">
-          <button className="bg-foreground text-background px-8 py-3 eyebrow">Save</button>
+          <button disabled={busy} className="action disabled:opacity-50">
+            {busy ? "Please wait…" : "Save"}
+          </button>
           <button
             type="button"
+            disabled={busy}
             onClick={() => setEdit(null)}
             className="border border-foreground px-8 py-3 eyebrow"
           >
@@ -311,7 +381,7 @@ function Products() {
     <div>
       <button
         onClick={() => {
-          setEdit(blank);
+          setEdit(cloud ? { ...blank, image_url: "" } : blank);
           setIsNewItem(true);
         }}
         className="bg-foreground text-background px-6 py-3 eyebrow mb-8"
@@ -351,25 +421,17 @@ function Products() {
 
 function Settings() {
   const qc = useQueryClient();
-  const { data } = useQuery({
-    queryKey: ["announcement"],
-    queryFn: async () =>
-      (await supabase.from("site_settings").select("value").eq("key", "announcement").maybeSingle())
-        .data?.value ?? "",
-  });
+  const { data: info, isError } = useQuery(infoQuery);
+  const data = info?.announcement;
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const value = String(new FormData(e.currentTarget).get("value") ?? "");
-    const { error } = await supabase
-      .from("site_settings")
-      .update({ value })
-      .eq("key", "announcement");
-    if (error) toast.error(error.message);
-    else {
+    if (await change({ action: "announcement", value })) {
       toast.success("Announcement updated");
-      qc.invalidateQueries({ queryKey: ["announcement"] });
+      qc.invalidateQueries({ queryKey: ["shop-info"] });
     }
   }
+  if (isError) return <p>Could not load the announcement.</p>;
   if (data === undefined) return null;
   return (
     <form onSubmit={save} className="max-w-2xl grid gap-4">
@@ -379,5 +441,224 @@ function Settings() {
         Save
       </button>
     </form>
+  );
+}
+
+function Photo({
+  value,
+  onChange,
+  onBusy,
+}: {
+  value: string;
+  onChange: (url: string) => void;
+  onBusy: (busy: boolean) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  async function upload(file: File) {
+    if (file.size > 8 * 1024 * 1024) {
+      toast.error("Choose an image up to 8 MB.");
+      return;
+    }
+    const form = new FormData();
+    form.set("image", file);
+    setUploading(true);
+    onBusy(true);
+    try {
+      onChange(await uploadImage({ data: form }));
+      toast.success("Uploaded to R2. Save to publish your changes.");
+    } catch {
+      toast.error("Upload failed. Check the image format and R2 connection.");
+    } finally {
+      setUploading(false);
+      onBusy(false);
+    }
+  }
+  return (
+    <div className="flex items-center gap-4 p-4 bg-ivory">
+      {value && <img src={value} alt="Selected photo" className="size-20 object-contain" />}
+      <label className="grid gap-2 text-sm min-w-0">
+        <strong>{uploading ? "Uploading…" : "Upload photo to R2"}</strong>
+        <input
+          type="file"
+          disabled={uploading}
+          className="max-w-full file:underline"
+          accept="image/jpeg,image/webp,image/png"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void upload(file);
+          }}
+        />
+        <small>JPEG, PNG or WebP · 8 MB maximum</small>
+      </label>
+    </div>
+  );
+}
+
+function Categories() {
+  const categories = useCategories();
+  const cloud = useStorage().data?.mode === "d1";
+  const qc = useQueryClient();
+  const [editing, edit] = useState<ShopCategory | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!editing)
+    return (
+      <div className="grid gap-5">
+        {cloud ? (
+          <button
+            className="action justify-self-start"
+            onClick={() => edit({ id: "", label: "", blurb: "", subs: [], image: "" })}
+          >
+            + Add category
+          </button>
+        ) : (
+          <p>Category editing becomes available after the D1 import.</p>
+        )}
+        {categories.map((c) => (
+          <div key={c.id} className="flex gap-4 items-center border-b pb-4">
+            {c.image && <img className="size-16 object-cover" alt="" src={c.image} />}
+            <div className="flex-1">
+              <h2 className="text-2xl">{c.label}</h2>
+              <p className="text-sm">{c.subs.length} subcategories</p>
+            </div>
+            {cloud && (
+              <button className="text-link" onClick={() => edit(c)}>
+                Edit
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  const current = editing;
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    const f = new FormData(e.currentTarget);
+    const label = String(f.get("label")).trim();
+    const id =
+      current.id ||
+      label
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+    if (!id || (!current.id && categories.some((c) => c.id === id))) {
+      toast.error("Use a unique category name with Latin letters or numbers.");
+      return;
+    }
+    const subs = Array.from(
+      new Set(
+        String(f.get("subs"))
+          .split("\n")
+          .map((x) => x.trim())
+          .filter(Boolean),
+      ),
+    );
+    setBusy(true);
+    const ok = await change({
+      action: "category",
+      category: { ...current, id, label, subs, blurb: String(f.get("blurb")) },
+    });
+    setBusy(false);
+    if (ok) {
+      await qc.invalidateQueries({ queryKey: ["shop-info"] });
+      edit(null);
+      toast.success("Category saved");
+    }
+  }
+  return (
+    <form className="grid gap-5 max-w-xl" onSubmit={save}>
+      <label>
+        Category name
+        <input name="label" className={field} defaultValue={current.label} required />
+      </label>
+      <label>
+        Description
+        <input name="blurb" className={field} defaultValue={current.blurb} />
+      </label>
+      <label>
+        Subcategories, one per line
+        <textarea name="subs" className={field} rows={6} defaultValue={current.subs.join("\n")} />
+      </label>
+      <Photo
+        value={current.image}
+        onBusy={setBusy}
+        onChange={(image) => edit({ ...current, image })}
+      />
+      <div className="flex gap-6">
+        <button className="action" disabled={busy}>
+          Save category
+        </button>
+        <button type="button" disabled={busy} onClick={() => edit(null)}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Storage() {
+  const { data, isError, refetch } = useStorage();
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
+  if (isError)
+    return <button onClick={() => refetch()}>Could not read storage status. Retry</button>;
+  if (!data) return <p>Checking storage…</p>;
+  async function transfer() {
+    setBusy(true);
+    try {
+      let done = false;
+      while (!done) {
+        const step = await importShop();
+        done = step.done;
+        setProgress(step.progress);
+      }
+    } catch (e) {
+      setProgress(
+        e instanceof Error ? e.message : "Transfer paused. Check the Worker logs and resume.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="max-w-2xl grid gap-5 border p-6">
+      <p className="eyebrow">Store data</p>
+      <h2 className="text-3xl">
+        {data.mode === "d1"
+          ? "Cloudflare D1 & R2"
+          : data.mode === "migrate"
+            ? "Import from Lovable Cloud"
+            : "Lovable Cloud"}
+      </h2>
+      <p>
+        {data.bound
+          ? "D1 and R2 bindings detected."
+          : "Waiting for Worker bindings RY_DB and RY_IMAGES."}
+      </p>
+      {data.mode !== "d1" && !data.sourceConfigured && (
+        <p>
+          Configure the source project URL and service role secret on the Worker before starting a
+          transfer.
+        </p>
+      )}
+      {data.mode === "migrate" && (
+        <>
+          <p>
+            Store updates are paused. Copy products, photos, categories, orders, user roles,
+            wishlists and settings. Existing source records will be kept. Keep this page open until
+            verification finishes.
+          </p>
+          <button
+            className="action"
+            disabled={!data.bound || !data.sourceConfigured || busy}
+            onClick={transfer}
+          >
+            {busy ? "Copying and checking…" : "Start or resume import"}
+          </button>
+          <p role="status">{progress}</p>
+        </>
+      )}
+    </section>
   );
 }
